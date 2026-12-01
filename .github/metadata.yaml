@@ -1,0 +1,8 @@
+description: "Hash.Table — an open-addressed hash table mapping elements to typed Index<Element> positions in external storage (O(1) average lookup); the index layer for hashed collections."
+topics:
+  - molecules
+  - hash
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: molecules
