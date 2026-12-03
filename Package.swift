@@ -83,15 +83,7 @@ let package = Package(
             branch: "main",
             traits: ["Generational", "Memory"]
         ),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main",
-            traits: ["MemorySmall", "MemoryAllocatorArena", "MemoryInline"]
-        ),
-        .package(
-            url: "https://github.com/rule-codes/memory",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["MemorySmall", "MemoryAllocatorArena", "MemoryInline"]),
         .package(
             url: "https://github.com/rule-codes/tagged",
             branch: "main"
@@ -125,15 +117,15 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(
                     name: "Memory Allocator Protocol",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Cyclic", package: "cyclic"),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Small", package: "memory"),
             ]
         ),
 
@@ -158,11 +150,11 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(
                     name: "Memory Allocator Protocol",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(name: "Index", package: "index"),
                 .product(name: "Tagged", package: "tagged"),
@@ -170,7 +162,7 @@ let package = Package(
                     name: "Affine",
                     package: "affine"
                 ),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Small", package: "memory"),
             ]
         ),
 
@@ -207,9 +199,9 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Small", package: "memory"),
             ],
             path: "Tests/Support"
         ),
@@ -233,11 +225,11 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(name: "Index", package: "index"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Small", package: "memory"),
             ]
         ),
     ],
