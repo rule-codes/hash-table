@@ -1,5 +1,5 @@
 import Buffer
-import Buffer_Linear_Primitive
+import Buffer_Linear
 public import Buffer_Test_Support
 import Cardinal
 import Hash_Table

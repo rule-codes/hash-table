@@ -1,6 +1,6 @@
 import Affine
 public import Buffer
-public import Buffer_Linear_Primitive
+public import Buffer_Linear
 public import Buffer_Slots
 public import Cardinal
 public import Cyclic

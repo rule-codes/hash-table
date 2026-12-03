@@ -67,18 +67,7 @@ let package = Package(
             url: "https://github.com/rule-codes/finite",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/buffer",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/buffer-slots",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/buffer-linear",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Slots", "Shared"]),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -104,27 +93,15 @@ let package = Package(
                 .product(name: "Store", package: "store"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Property", package: "property"),
-                .product(
-                    name: "Affine",
-                    package: "affine"
-                ),
+                .product(name: "Affine", package: "affine"),
                 .product(name: "Finite", package: "finite"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Slots", package: "buffer-slots"),
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Slots", package: "buffer"),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
-                .product(
-                    name: "Memory Allocator Protocol",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Allocator Protocol", package: "memory"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Cyclic", package: "cyclic"),
                 .product(name: "Memory Small", package: "memory"),
@@ -134,6 +111,7 @@ let package = Package(
         .target(
             name: "Hash Indexed Primitive",
             dependencies: [
+                .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Cardinal", package: "cardinal"),
@@ -141,29 +119,13 @@ let package = Package(
                 .product(name: "Store", package: "store"),
                 .target(name: "Hash Table Primitive"),
                 .product(name: "Storage", package: "storage"),
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
-                .product(
-                    name: "Buffer Linear",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
-                .product(
-                    name: "Memory Allocator Protocol",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Allocator Protocol", package: "memory"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(
-                    name: "Affine",
-                    package: "affine"
-                ),
+                .product(name: "Affine", package: "affine"),
                 .product(name: "Memory Small", package: "memory"),
             ]
         ),
@@ -192,17 +154,11 @@ let package = Package(
                 .product(name: "Store", package: "store"),
                 .target(name: "Hash Table"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory Small", package: "memory"),
             ],
             path: "Tests/Support"
@@ -211,6 +167,7 @@ let package = Package(
         .testTarget(
             name: "Hash Table Primitive Tests",
             dependencies: [
+                .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
@@ -219,16 +176,10 @@ let package = Package(
                 .target(name: "Hash Table Test Support"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Test Support", package: "buffer"),
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Memory Small", package: "memory"),

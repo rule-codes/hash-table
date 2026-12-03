@@ -1,7 +1,6 @@
 import Affine
 public import Buffer
-import Buffer_Linear
-public import Buffer_Linear_Primitive
+public import Buffer_Linear
 public import Cardinal
 public import Hash_Table_Primitive
 public import Index
