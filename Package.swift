@@ -34,6 +34,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/hash", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/store",
             branch: "main"
@@ -95,6 +96,7 @@ let package = Package(
         .target(
             name: "Hash Table Primitive",
             dependencies: [
+                .product(name: "Hash", package: "hash"),
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Cardinal", package: "cardinal"),
