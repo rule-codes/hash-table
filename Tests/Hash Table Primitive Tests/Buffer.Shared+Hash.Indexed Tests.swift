@@ -73,7 +73,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `dropping the only copy destroys every member once`(count: Int) {
             let census = Census()
             do {
-                let shared = .init(column(of: 0..<count, census))
+                let shared = Buffer<Column<Member>>.Shared(column(of: 0..<count, census))
                 let untouched = census.destroyed.isEmpty
                 #expect(untouched)
                 _ = consume shared
@@ -85,7 +85,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `the members outlive every copy but the last`() {
             let census = Census()
             do {
-                let first = .init(column(of: 0..<5, census))
+                let first = Buffer<Column<Member>>.Shared(column(of: 0..<5, census))
                 do {
                     let second = first
                     _ = consume second
@@ -101,7 +101,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `a write to one of two copies detaches it, and each member is still destroyed once`() {
             let census = Census()
             do {
-                let first = .init(column(of: 0..<5, census))
+                let first = Buffer<Column<Member>>.Shared(column(of: 0..<5, census))
                 var second = first
                 do {
                     let removed = second.move(at: slot(4))
@@ -124,7 +124,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `a member moved out before the drop is destroyed by its new owner, the rest by the column`() {
             let census = Census()
             do {
-                var shared = .init(column(of: 0..<4, census))
+                var shared = Buffer<Column<Member>>.Shared(column(of: 0..<4, census))
                 let moved = shared.move(at: slot(3))
                 _ = consume shared
                 #expect(census.destroyed.sorted() == [0, 1, 2])
@@ -137,7 +137,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `a column filled through the shared handle destroys every member once`() {
             let census = Census()
             do {
-                var shared = .init(column(of: 0..<3, roomFor: 100, census))
+                var shared = Buffer<Column<Member>>.Shared(column(of: 0..<3, roomFor: 100, census))
                 (3..<100).forEach { id in
                     shared.initialize(at: slot(id), to: Member(id, census))
                 }
@@ -156,7 +156,7 @@ extension `Shared+Hash.Indexed Tests` {
                 (0..<5).forEach { id in
                     _ = column.insert(Token(id: id, census: census))
                 }
-                let shared = .init(column)
+                let shared = Buffer<Column<Token>>.Shared(column)
                 let alive = census.destroyed.isEmpty
                 #expect(alive)
                 _ = consume shared
