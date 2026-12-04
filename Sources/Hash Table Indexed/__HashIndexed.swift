@@ -63,11 +63,22 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public mutating func removeAll<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        capacity retention: Hash.Table<E>.Retention = .kept
+        capacity retention: Buffer.Retention = .kept
     )
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        elements.removeAll(keepingCapacity: retention == .kept)
+        elements.removeAll(capacity: retention)
         indices.remove.all(capacity: retention)
+    }
+
+    @available(*, deprecated, message: "rewrite: removeAll(capacity: $0 ? .kept : .released)")
+    @inlinable
+    public mutating func removeAll<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        // swift-linter:disable:next bool public parameter
+        // REASON: the deprecated forwarder keeps the old signature for one landing; `removeAll(capacity:)` replaces it.
+        keepingCapacity: Bool
+    )
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        removeAll(capacity: keepingCapacity ? .kept : .released)
     }
 
     @inlinable

@@ -127,7 +127,7 @@ extension Property.Inout.Typed
 where Tag == Hash.Table<Element>.Remove, Base == Hash.Table<Element>, Element: ~Copyable {
 
     @inlinable
-    public mutating func all(capacity retention: Hash.Table<Element>.Retention = .released) {
+    public mutating func all(capacity retention: Buffer.Retention = .released) {
         if retention == .kept {
             base.value._buffer.fill(metadata: Hash.Table<Element>.empty)
             base.value._buffer.fill(payload: 0)
@@ -151,5 +151,15 @@ where Tag == Hash.Table<Element>.Remove, Base == Hash.Table<Element>, Element: ~
             )
             base.value._count = .zero
         }
+    }
+
+    @available(*, deprecated, message: "rewrite: all(capacity: $0 ? .kept : .released)")
+    @inlinable
+    public mutating func all(
+        // swift-linter:disable:next bool public parameter
+        // REASON: the deprecated forwarder keeps the old signature for one landing; `all(capacity:)` replaces it.
+        keepingCapacity: Bool
+    ) {
+        all(capacity: keepingCapacity ? .kept : .released)
     }
 }

@@ -1,3 +1,4 @@
+public import Buffer
 public import Cardinal
 public import Hash_Table
 public import Index

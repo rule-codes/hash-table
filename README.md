@@ -9,7 +9,7 @@ Use this package when you are building a hashed collection and need the index un
 - The bucket count is a power of two, at least 8. Before each insert, when `count` reaches 7/10 of the bucket count, the bucket count doubles and every entry is rehashed under a newly drawn random seed. Bucket layout therefore differs between instances and runs, and a bucket's contents can change on any insert or removal. Positions, order, membership and counts never depend on the seed.
 - An insert that does take `equals` returns `false` and changes nothing when an entry with the same hash satisfies `equals`. The `_unchecked:` insert skips that check.
 - Positions are expected to be dense ranks `0..<count`. `positions.decrement(after:)` lowers every position above the removed one by one, and keeps each rank's link back to its bucket correct.
-- `remove.all(keepingCapacity:)` keeps the bucket count only when asked to. By default it shrinks the table back to 8 buckets. Neither form draws a new seed.
+- `remove.all(capacity:)` keeps the bucket count only for `.kept`. By default (`.released`) it shrinks the table back to 8 buckets. Neither form draws a new seed.
 - `clone()` returns an independent table with the same seed and bucket layout. Changes to either copy never reach the other.
 - `Hash.Indexed<Dense>` keeps members in insertion order at dense slots `0..<count`, and `position(of:)` of a member is its slot. `forEach` visits members in that order.
 - Inserting a member equal to one already present hands back the argument and leaves the stored member untouched. Otherwise the new member is appended at the back.

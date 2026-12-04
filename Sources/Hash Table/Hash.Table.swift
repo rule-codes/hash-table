@@ -369,7 +369,7 @@ extension Hash.Table where Element: ~Copyable {
         )
         var probes = 0
 
-        return unsafe _buffer.withMetadataPointer {
+        return unsafe _buffer.withUnsafePointer {
             (hashes: UnsafePointer<Int>) -> Index<Element>? in
             while probes < capacity {
 
@@ -413,7 +413,7 @@ extension Hash.Table where Element: ~Copyable {
                 .rawValue
         )
         var probes = 0
-        return unsafe _buffer.withMetadataPointer {
+        return unsafe _buffer.withUnsafePointer {
             (hashes: UnsafePointer<Int>) -> Index<Element>? in
             while probes < capacity {
 
@@ -456,7 +456,7 @@ extension Hash.Table where Element: ~Copyable {
                 .rawValue
         )
         var probes = 0
-        return unsafe _buffer.withMetadataPointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
+        return unsafe _buffer.withUnsafePointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
             while probes < capacity {
 
                 let storedHash = unsafe hashes[bucket]
@@ -498,7 +498,7 @@ extension Hash.Table where Element: ~Copyable {
                 .rawValue
         )
         var probes = 0
-        return unsafe _buffer.withMetadataPointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
+        return unsafe _buffer.withUnsafePointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
             while probes < capacity {
 
                 let storedHash = unsafe hashes[bucket]
@@ -581,4 +581,11 @@ extension Hash.Table where Element: ~Copyable {
             rankToBucket: _rankToBucket.clone()
         )
     }
+}
+
+extension Hash.Table where Element: ~Copyable {
+
+    /// The fleet's one type for what emptying a container does with its capacity is `Buffer.Retention`.
+    @available(*, deprecated, renamed: "Buffer.Retention")
+    public typealias Retention = Buffer<Element>.Retention
 }

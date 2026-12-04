@@ -1,6 +1,6 @@
 public import Buffer
 public import Buffer_Linear
-public import Buffer_Shared
+public import Buffer_Sharing
 import Cardinal
 import Carrier
 public import Hash_Table

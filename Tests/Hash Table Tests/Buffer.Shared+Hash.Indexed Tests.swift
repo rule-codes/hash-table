@@ -1,6 +1,6 @@
 import Buffer
 import Buffer_Linear
-import Buffer_Shared
+import Buffer_Sharing
 import Cardinal
 import Hash_Table
 import Hash_Table_Indexed
