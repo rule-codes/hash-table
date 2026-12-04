@@ -3,6 +3,7 @@ import Buffer_Linear
 public import Buffer_Test_Support
 import Cardinal
 import Hash_Table
+import Hash_Table_Indexed
 public import Hash_Table_Test_Support
 import Index
 import Memory
@@ -273,7 +274,7 @@ extension OrderedStream {
     mutating func wipe() {
         let keep = rng.chance(50)
         verdict.record("wipe keep=\(keep)")
-        column.removeAll(keepingCapacity: keep)
+        column.removeAll(capacity: keep ? .kept : .released)
         model.removeAll()
     }
 
@@ -474,7 +475,7 @@ extension EngineStream {
     mutating func wipe() {
         let keep = rng.chance(50)
         verdict.record("wipe keep=\(keep)")
-        table.remove.all(keepingCapacity: keep)
+        table.remove.all(capacity: keep ? .kept : .released)
         for id in liveIDs.prefix(4) {
             if let entry = byID[id] { retire(id, entry.group) }
         }
@@ -706,7 +707,7 @@ extension TrackedStream {
     mutating func wipe() {
         let keep = rng.chance(50)
         verdict.record("wipe keep=\(keep)")
-        column.removeAll(keepingCapacity: keep)
+        column.removeAll(capacity: keep ? .kept : .released)
         members.removeAll()
     }
 
@@ -891,8 +892,8 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         #expect(position == nil)
         let removed = column.remove(absent)
         #expect(removed == nil)
-        column.removeAll(keepingCapacity: true)
-        column.removeAll(keepingCapacity: false)
+        column.removeAll(capacity: .kept)
+        column.removeAll(capacity: .released)
         let count = column.count
         #expect(count == Tagged<Key, Cardinal>(_unchecked: Cardinal(0)))
         let coherent = Hash.Coherence.violations(column)

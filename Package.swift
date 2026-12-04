@@ -14,17 +14,13 @@ let package = Package(
     products: [
 
         .library(
-            name: "Hash Table Primitive",
-            targets: ["Hash Table Primitive"]
-        ),
-        .library(
             name: "Hash Table",
             targets: ["Hash Table"]
         ),
 
         .library(
-            name: "Hash Indexed Primitive",
-            targets: ["Hash Indexed Primitive"]
+            name: "Hash Table Indexed",
+            targets: ["Hash Table Indexed"]
         ),
 
         .library(
@@ -83,7 +79,7 @@ let package = Package(
     targets: [
 
         .target(
-            name: "Hash Table Primitive",
+            name: "Hash Table",
             dependencies: [
                 .product(name: "Hash", package: "hash"),
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
@@ -109,7 +105,7 @@ let package = Package(
         ),
 
         .target(
-            name: "Hash Indexed Primitive",
+            name: "Hash Table Indexed",
             dependencies: [
                 .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Buffer", package: "buffer"),
@@ -117,7 +113,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
-                .target(name: "Hash Table Primitive"),
+                .target(name: "Hash Table"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
@@ -131,41 +127,16 @@ let package = Package(
         ),
 
         .target(
-            name: "Hash Table",
-            dependencies: [
-                .product(name: "Ownership", package: "ownership"),
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Tagged", package: "tagged"),
-                .product(name: "Index", package: "index"),
-                .product(name: "Store", package: "store"),
-                .target(name: "Hash Table Primitive"),
-                .target(name: "Hash Indexed Primitive"),
-            ]
-        ),
-
-        .target(
             name: "Hash Table Test Support",
             dependencies: [
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Ownership", package: "ownership"),
-                .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Tagged", package: "tagged"),
-                .product(name: "Store", package: "store"),
                 .target(name: "Hash Table"),
-                .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Linear", package: "buffer"),
-                .product(name: "Index", package: "index"),
-                .product(name: "Storage", package: "storage"),
-                .product(name: "Memory", package: "memory"),
-                .product(name: "Memory Allocator", package: "memory"),
-                .product(name: "Memory Small", package: "memory"),
+                .target(name: "Hash Table Indexed"),
             ],
             path: "Tests/Support"
         ),
 
         .testTarget(
-            name: "Hash Table Primitive Tests",
+            name: "Hash Table Tests",
             dependencies: [
                 .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Ownership", package: "ownership"),
@@ -173,6 +144,7 @@ let package = Package(
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
                 .target(name: "Hash Table"),
+                .target(name: "Hash Table Indexed"),
                 .target(name: "Hash Table Test Support"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Test Support", package: "buffer"),

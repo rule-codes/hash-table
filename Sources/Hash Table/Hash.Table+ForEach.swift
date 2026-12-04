@@ -28,7 +28,7 @@ where Tag == Hash.Table<Element>.ForEach, Base == Hash.Table<Element>, Element: 
 
     @inlinable
     public func occupied(_ body: (Hash.Table<Element>.Bucket.Position, Index<Element>) -> Void) {
-        let cap = base.value.bucketCapacity
+        let cap = base.value.capacity
         var raw: UInt = 0
         while raw < cap.underlying.rawValue {
             let bucket = Hash.Table<Element>.Bucket.Position(_unchecked: Ordinal(raw))

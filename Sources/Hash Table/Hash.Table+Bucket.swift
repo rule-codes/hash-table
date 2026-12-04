@@ -7,9 +7,9 @@ public import Property
 import Store
 public import Tagged
 
-extension Hash.Table.Bucket.Ops where Element: ~Copyable {
+extension Hash.Table.Probe where Element: ~Copyable {
 
-    public typealias View = Property<Hash.Table<Element>.Bucket.Ops, Hash.Table<Element>>.Inout
+    public typealias View = Property<Hash.Table<Element>.Probe, Hash.Table<Element>>.Inout
         .Typed<Element>
 }
 
@@ -29,7 +29,7 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
-    public var bucket: Bucket.Ops.View {
+    public var bucket: Probe.View {
         mutating _read {
             yield.init(&self)
         }
@@ -37,17 +37,17 @@ extension Hash.Table where Element: ~Copyable {
 }
 
 extension Property.Inout.Typed
-where Tag == Hash.Table<Element>.Bucket.Ops, Base == Hash.Table<Element>, Element: ~Copyable {
+where Tag == Hash.Table<Element>.Probe, Base == Hash.Table<Element>, Element: ~Copyable {
 
     @inlinable
-    public func `for`(hash: Int) -> Hash.Table<Element>.Bucket.Position {
-        let capacity = base.value.bucketCapacity
+    package func `for`(hash: Int) -> Hash.Table<Element>.Bucket.Position {
+        let capacity = base.value.capacity
         return Hash.Table<Element>.bucket(for: hash, seed: base.value._seed, capacity: capacity)
     }
 
     @inlinable
     public func next(_ bucket: Hash.Table<Element>.Bucket.Position) -> Hash.Table<Element>.Bucket.Position {
-        let capacity = base.value.bucketCapacity
+        let capacity = base.value.capacity
         return Hash.Table<Element>.Bucket.Position.Modular.successor(of: bucket, capacity: capacity)
     }
 }

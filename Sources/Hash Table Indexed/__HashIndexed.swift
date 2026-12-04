@@ -2,7 +2,7 @@ import Affine
 public import Buffer
 public import Buffer_Linear
 public import Cardinal
-public import Hash_Table_Primitive
+public import Hash_Table
 public import Index
 public import Memory
 public import Memory_Allocator
@@ -62,10 +62,12 @@ extension __HashIndexed where Dense: ~Copyable {
     }
 
     @inlinable
-    public mutating func removeAll<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(keepingCapacity: Bool = true)
+    public mutating func removeAll<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        capacity retention: Hash.Table<E>.Retention = .kept
+    )
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        elements.removeAll(keepingCapacity: keepingCapacity)
-        indices.remove.all(keepingCapacity: keepingCapacity)
+        elements.removeAll(keepingCapacity: retention == .kept)
+        indices.remove.all(capacity: retention)
     }
 
     @inlinable

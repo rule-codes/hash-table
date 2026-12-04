@@ -1,5 +1,5 @@
 public import Cardinal
-public import Hash_Table_Primitive
+public import Hash_Table
 public import Index
 public import Ordinal
 import Ownership
@@ -160,6 +160,6 @@ extension __HashIndexed where Dense: ~Copyable {
             remaining &-= 1
             _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(remaining)))
         }
-        indices.remove.all(keepingCapacity: true)
+        indices.remove.all(capacity: .kept)
     }
 }

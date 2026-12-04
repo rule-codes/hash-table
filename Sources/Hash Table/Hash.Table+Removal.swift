@@ -25,7 +25,7 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     package func _distance(from: Bucket.Position, to: Bucket.Position) -> UInt {
-        let mask = bucketCapacity.underlying.rawValue &- 1
+        let mask = capacity.underlying.rawValue &- 1
         let rawTo = to.underlying.rawValue
         let rawFrom = from.underlying.rawValue
         return (rawTo &- rawFrom) & mask
@@ -34,9 +34,9 @@ extension Hash.Table where Element: ~Copyable {
     @inlinable
     package mutating func _shiftChain(into emptied: Bucket.Position) {
         var hole = emptied
-        var current = Bucket.Position.Modular.successor(of: hole, capacity: bucketCapacity)
+        var current = Bucket.Position.Modular.successor(of: hole, capacity: capacity)
         while self[hash: current] != Self.empty {
-            let ideal = Self.bucket(for: self[hash: current], seed: _seed, capacity: bucketCapacity)
+            let ideal = Self.bucket(for: self[hash: current], seed: _seed, capacity: capacity)
 
             if _distance(from: ideal, to: hole) < _distance(from: ideal, to: current) {
                 self[hash: hole] = self[hash: current]
@@ -45,7 +45,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: current] = Self.empty
                 hole = current
             }
-            current = Bucket.Position.Modular.successor(of: current, capacity: bucketCapacity)
+            current = Bucket.Position.Modular.successor(of: current, capacity: capacity)
         }
     }
 
@@ -75,7 +75,7 @@ extension Hash.Table where Element: ~Copyable {
     ) -> Index<Element>? {
         guard !isEmpty else { return nil }
         let hash = Self.normalize(hashValue)
-        let capacity = bucketCapacity
+        let capacity = self.capacity
         var currentBucket = Self.bucket(for: hash, seed: _seed, capacity: capacity)
         var probes: UInt = 0
 
@@ -127,14 +127,14 @@ extension Property.Inout.Typed
 where Tag == Hash.Table<Element>.Remove, Base == Hash.Table<Element>, Element: ~Copyable {
 
     @inlinable
-    public mutating func all(keepingCapacity: Bool = false) {
-        if keepingCapacity {
+    public mutating func all(capacity retention: Hash.Table<Element>.Retention = .released) {
+        if retention == .kept {
             base.value._buffer.fill(metadata: Hash.Table<Element>.empty)
             base.value._buffer.fill(payload: 0)
             base.value._count = .zero
 
         } else {
-            let hashCapacity = Hash.Table<Element>.bucketCapacity(for: .zero)
+            let hashCapacity = Hash.Table<Element>.capacity(for: .zero)
             var buffer = Buffer<
                 Store.Split<
                     Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
@@ -147,7 +147,7 @@ where Tag == Hash.Table<Element>.Remove, Base == Hash.Table<Element>, Element: ~
             buffer.fill(payload: 0)
             base.value._buffer = buffer
             base.value._rankToBucket = Hash.Table<Element>.makeRankPlane(
-                bucketCapacity: hashCapacity
+                capacity: hashCapacity
             )
             base.value._count = .zero
         }

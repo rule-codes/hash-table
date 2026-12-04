@@ -1,2 +1,2 @@
-@_exported public import Hash_Indexed_Primitive
-@_exported public import Hash_Table_Primitive
+@_exported public import Hash
+@_exported public import Tagged

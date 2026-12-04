@@ -2,6 +2,7 @@ import Buffer
 import Buffer_Linear
 import Cardinal
 import Hash_Table
+import Hash_Table_Indexed
 import Hash_Table_Test_Support
 import Index
 import Memory
@@ -632,7 +633,7 @@ extension `Hash.Table Tests` {
                 table.insert(_unchecked: (), position: Index<Int>(_unchecked: Ordinal(UInt(member))), hashValue: typedHash(member))
             }
 
-            table.remove.all(keepingCapacity: false)
+            table.remove.all(capacity: .released)
 
             #expect(table.capacity == .zero)
             let isEmpty = table.isEmpty
@@ -648,7 +649,7 @@ extension `Hash.Table Tests` {
         func `removing all while keeping capacity leaves a table without buckets as it was`() {
             var table = Hash.Table<Int>(minimumCapacity: .zero)
 
-            table.remove.all(keepingCapacity: true)
+            table.remove.all(capacity: .kept)
 
             #expect(table.capacity == .zero)
             let visited = table.count

@@ -3,7 +3,7 @@ public import Buffer_Linear
 public import Buffer_Shared
 import Cardinal
 import Carrier
-public import Hash_Table_Primitive
+public import Hash_Table
 import Index
 public import Memory
 public import Memory_Allocator

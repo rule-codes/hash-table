@@ -41,9 +41,9 @@ extension Hash {
 
         @inlinable
         public init(minimumCapacity: Tagged<Element, Cardinal> = .zero) {
-            let hashCapacity = Self.bucketCapacity(for: minimumCapacity)
+            let hashCapacity = Self.capacity(for: minimumCapacity)
             _count = .zero
-            _seed = Self.makeSeed()
+            _seed = Self.seed()
             var buffer = Buffer<
                 Store.Split<
                     Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
@@ -55,7 +55,7 @@ extension Hash {
             )
             buffer.fill(payload: 0)
             _buffer = buffer
-            _rankToBucket = Self.makeRankPlane(bucketCapacity: hashCapacity)
+            _rankToBucket = Self.makeRankPlane(capacity: hashCapacity)
         }
 
         /// Composes a table from planes that already agree with each other.
@@ -80,13 +80,13 @@ extension Hash {
 
         @inlinable
         static func makeRankPlane(
-            bucketCapacity: Tagged<Bucket, Cardinal>
+            capacity: Tagged<Bucket, Cardinal>
         ) -> Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear {
             var plane = Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear(
-                minimumCapacity: bucketCapacity.retag(Int.self)
+                minimumCapacity: capacity.retag(Int.self)
             )
 
-            plane.append(addingCapacity: bucketCapacity.retag(Int.self)) {
+            plane.append(addingCapacity: capacity.retag(Int.self)) {
                 (span: inout Span<Int>.Output) in
                 span.append(repeating: 0, count: span.freeCapacity)
             }
@@ -98,7 +98,7 @@ extension Hash {
         /// A table asked to hold none has no buckets, so making and dropping it allocates nothing. Its first
         /// insert grows it to eight.
         @inlinable
-        package static func bucketCapacity(
+        package static func capacity(
             for minimumCapacity: Tagged<Element, Cardinal>
         ) -> Tagged<Bucket, Cardinal> {
             let minCap = Int(bitPattern: minimumCapacity)
@@ -113,7 +113,7 @@ extension Hash {
         }
 
         @inlinable
-        static func makeSeed() -> Int {
+        static func seed() -> Int {
             var generator = SystemRandomNumberGenerator()
             return Int(bitPattern: UInt(truncatingIfNeeded: generator.next() as UInt64))
         }
@@ -137,11 +137,6 @@ extension Hash.Table where Element: ~Copyable {
 extension Hash.Table: @unsafe @unchecked Sendable where Element: Sendable {}
 
 extension Hash.Table where Element: ~Copyable {
-
-    @inlinable
-    package var bucketCapacity: Tagged<Bucket, Cardinal> {
-        _buffer.capacity.retag(Bucket.self)
-    }
 
     @inlinable
     package subscript(hash bucket: Bucket.Position) -> Int {
@@ -196,7 +191,7 @@ extension Hash.Table where Element: ~Copyable {
         let hash = Self.normalize(hashValue)
         var currentBucket = bucket.for(hash: hash)
         var probes: UInt = 0
-        let cap = bucketCapacity
+        let cap = capacity
 
         while probes < cap.underlying.rawValue {
             let storedHash = self[hash: currentBucket]
@@ -238,7 +233,7 @@ extension Hash.Table where Element: ~Copyable {
         let hash = Self.normalize(hashValue)
         var currentBucket = bucket.for(hash: hash)
         var probes: UInt = 0
-        let cap = bucketCapacity
+        let cap = capacity
 
         while probes < cap.underlying.rawValue {
             let storedHash = self[hash: currentBucket]
@@ -278,7 +273,7 @@ extension Hash.Table where Element: ~Copyable {
         let hash = Self.normalize(hashValue)
         var currentBucket = bucket.for(hash: hash)
         var probes: UInt = 0
-        let cap = bucketCapacity
+        let cap = capacity
 
         while probes < cap.underlying.rawValue {
             let storedHash = self[hash: currentBucket]
@@ -298,8 +293,8 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     package mutating func grow() {
-        let oldCapacity = bucketCapacity
-        let newSeed = Self.makeSeed()
+        let oldCapacity = capacity
+        let newSeed = Self.seed()
         let newCapacity = Tagged<Bucket, Cardinal>(
             Swift::max(8, oldCapacity.underlying.rawValue &* 2)
         )
@@ -313,7 +308,7 @@ extension Hash.Table where Element: ~Copyable {
             metadataInitial: Self.empty
         )
         newBuffer.fill(payload: 0)
-        var newPlane = Self.makeRankPlane(bucketCapacity: newCapacity)
+        var newPlane = Self.makeRankPlane(capacity: newCapacity)
 
         var bucketRaw: UInt = 0
         var remaining = _count.underlying.rawValue
@@ -364,7 +359,7 @@ extension Hash.Table where Element: ~Copyable {
     ) -> Index<Element>? {
         guard !isEmpty else { return nil }
         let hash = Self.normalize(hashValue)
-        let capacityCount = bucketCapacity
+        let capacityCount = capacity
 
         let capacity = Int(bitPattern: capacityCount.underlying.rawValue)
         let mask = capacity &- 1
@@ -409,7 +404,7 @@ extension Hash.Table where Element: ~Copyable {
     ) -> Index<Element>? {
         guard !isEmpty else { return nil }
         let hash = Self.normalize(hashValue)
-        let capacityCount = bucketCapacity
+        let capacityCount = capacity
 
         let capacity = Int(bitPattern: capacityCount.underlying.rawValue)
         let mask = capacity &- 1
@@ -452,7 +447,7 @@ extension Hash.Table where Element: ~Copyable {
     ) -> Bucket.Position? {
         guard !isEmpty else { return nil }
         let hash = Self.normalize(hashValue)
-        let capacityCount = bucketCapacity
+        let capacityCount = capacity
 
         let capacity = Int(bitPattern: capacityCount.underlying.rawValue)
         let mask = capacity &- 1
@@ -494,7 +489,7 @@ extension Hash.Table where Element: ~Copyable {
     ) -> Bucket.Position? {
         guard !isEmpty else { return nil }
         let hash = Self.normalize(hashValue)
-        let capacityCount = bucketCapacity
+        let capacityCount = capacity
 
         let capacity = Int(bitPattern: capacityCount.underlying.rawValue)
         let mask = capacity &- 1
@@ -566,12 +561,12 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     public var capacity: Tagged<Bucket, Cardinal> {
-        bucketCapacity
+        _buffer.capacity.retag(Bucket.self)
     }
 
     @inlinable
     package var shouldGrow: Bool {
-        _count.underlying.rawValue &* 10 >= bucketCapacity.underlying.rawValue &* 7
+        _count.underlying.rawValue &* 10 >= capacity.underlying.rawValue &* 7
     }
 }
 

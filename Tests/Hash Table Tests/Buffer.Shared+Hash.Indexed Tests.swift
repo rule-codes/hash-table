@@ -1,14 +1,14 @@
 import Buffer
 import Buffer_Linear
+import Buffer_Shared
 import Cardinal
-import Hash_Indexed_Primitive
-import Hash_Table_Primitive
+import Hash_Table
+import Hash_Table_Indexed
 import Index
 import Memory
 import Memory_Allocator
 import Memory_Small
 import Ordinal
-import Buffer_Shared
 import Storage
 import Tagged
 import Testing

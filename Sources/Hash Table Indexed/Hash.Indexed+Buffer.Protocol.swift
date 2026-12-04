@@ -1,6 +1,6 @@
 public import Buffer
 import Cardinal
-import Hash_Table_Primitive
+import Hash_Table
 import Index
 import Ordinal
 import Store

@@ -1,8 +1,8 @@
 public import Buffer
 public import Buffer_Linear
 internal import Cardinal
-public import Hash_Indexed_Primitive
-public import Hash_Table_Primitive
+public import Hash_Table
+public import Hash_Table_Indexed
 import Index
 public import Memory
 public import Memory_Allocator
@@ -35,7 +35,7 @@ extension Hash.Coherence {
             slotRaw &+= 1
         }
 
-        let bucketEnd = column.indices.bucketCapacity.underlying.rawValue
+        let bucketEnd = column.indices.capacity.underlying.rawValue
         var bucketRaw: UInt = 0
         var liveEntries: UInt = 0
         while bucketRaw < bucketEnd {
