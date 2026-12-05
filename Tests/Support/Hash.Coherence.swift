@@ -5,7 +5,6 @@ public import Hash_Table
 public import Hash_Table_Indexed
 import Index
 public import Memory
-public import Memory_Allocator
 internal import Ordinal
 internal import Ownership
 public import Storage

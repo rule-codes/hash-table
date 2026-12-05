@@ -6,7 +6,6 @@ import Hash_Table
 import Hash_Table_Indexed
 import Index
 import Memory
-import Memory_Allocator
 import Memory_Small
 import Ordinal
 import Storage

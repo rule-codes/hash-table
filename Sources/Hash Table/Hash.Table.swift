@@ -6,7 +6,6 @@ public import Cardinal
 public import Cyclic
 import Index
 public import Memory
-public import Memory_Allocator
 public import Memory_Small
 import Ordinal
 import Ownership
@@ -323,7 +322,7 @@ extension Hash.Table where Element: ~Copyable {
                 while newBuffer[metadata: targetBucket.retag(Int.self)] != Self.empty
                     && probes < newCapacity.underlying.rawValue
                 {
-                    targetBucket = Bucket.Position.Modular.successor(
+                    targetBucket = Cyclic.Group.successor(
                         of: targetBucket,
                         capacity: newCapacity
                     )

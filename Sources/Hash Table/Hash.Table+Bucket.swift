@@ -48,6 +48,6 @@ where Tag == Hash.Table<Element>.Bucket.Ops, Base == Hash.Table<Element>, Elemen
     @inlinable
     public func next(_ bucket: Hash.Table<Element>.Bucket.Position) -> Hash.Table<Element>.Bucket.Position {
         let capacity = base.value.capacity
-        return Hash.Table<Element>.Bucket.Position.Modular.successor(of: bucket, capacity: capacity)
+        return Cyclic.Group.successor(of: bucket, capacity: capacity)
     }
 }

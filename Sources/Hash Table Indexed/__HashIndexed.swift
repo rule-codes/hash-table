@@ -5,8 +5,6 @@ public import Cardinal
 public import Hash_Table
 public import Index
 public import Memory
-public import Memory_Allocator
-public import Memory_Allocator_Protocol
 internal import Memory_Small
 public import Ordinal
 import Ownership

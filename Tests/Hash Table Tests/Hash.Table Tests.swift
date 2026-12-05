@@ -6,7 +6,6 @@ import Hash_Table_Indexed
 import Hash_Table_Test_Support
 import Index
 import Memory
-import Memory_Allocator
 import Memory_Small
 import Ordinal
 import Ownership

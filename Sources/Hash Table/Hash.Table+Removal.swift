@@ -5,7 +5,6 @@ public import Cardinal
 public import Cyclic
 public import Index
 public import Memory
-public import Memory_Allocator
 public import Memory_Small
 public import Ordinal
 public import Ownership
@@ -34,7 +33,7 @@ extension Hash.Table where Element: ~Copyable {
     @inlinable
     package mutating func _shiftChain(into emptied: Bucket.Position) {
         var hole = emptied
-        var current = Bucket.Position.Modular.successor(of: hole, capacity: capacity)
+        var current = Cyclic.Group.successor(of: hole, capacity: capacity)
         while self[hash: current] != Self.empty {
             let ideal = Self.bucket(for: self[hash: current], seed: _seed, capacity: capacity)
 
@@ -45,7 +44,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: current] = Self.empty
                 hole = current
             }
-            current = Bucket.Position.Modular.successor(of: current, capacity: capacity)
+            current = Cyclic.Group.successor(of: current, capacity: capacity)
         }
     }
 
@@ -96,7 +95,7 @@ extension Hash.Table where Element: ~Copyable {
                 }
             }
 
-            currentBucket = Bucket.Position.Modular.successor(of: currentBucket, capacity: capacity)
+            currentBucket = Cyclic.Group.successor(of: currentBucket, capacity: capacity)
             probes &+= 1
         }
 
