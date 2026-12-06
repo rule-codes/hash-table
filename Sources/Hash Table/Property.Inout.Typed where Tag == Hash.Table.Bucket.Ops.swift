@@ -1,37 +1,11 @@
 public import Cardinal
 public import Cyclic
 import Index
-public import Ordinal
+import Ordinal
 public import Ownership
 public import Property
 import Store
 public import Tagged
-
-extension Hash.Table.Bucket.Ops where Element: ~Copyable {
-
-    public typealias View = Property<Hash.Table<Element>.Bucket.Ops, Hash.Table<Element>>.Inout
-        .Typed<Element>
-}
-
-extension Hash.Table where Element: ~Copyable {
-
-    @inlinable
-    package static func bucket(
-        for hash: Int,
-        seed: Int,
-        capacity: Tagged<Bucket, Cardinal>
-    ) -> Bucket.Position {
-        let count = UInt(bitPattern: Int(bitPattern: capacity))
-        return Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: hash ^ seed) % count))
-    }
-
-    @inlinable
-    public var bucket: Bucket.Ops.View {
-        mutating _read {
-            yield.init(&self)
-        }
-    }
-}
 
 extension Property.Inout.Typed
 where Tag == Hash.Table<Element>.Bucket.Ops, Base == Hash.Table<Element>, Element: ~Copyable {

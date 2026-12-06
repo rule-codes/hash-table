@@ -4,11 +4,12 @@ public import Buffer_Linear
 public import Buffer_Slots
 public import Cardinal
 public import Cyclic
-import Index
+public import Index
 public import Memory
 public import Memory_Small
-import Ordinal
+public import Ordinal
 import Ownership
+public import Property
 public import Standard_Library_Extensions_Span
 public import Storage
 public import Store
@@ -568,7 +569,147 @@ extension Hash.Table where Element: ~Copyable {
 
 extension Hash.Table where Element: ~Copyable {
 
-    /// The fleet's one type for what emptying a container does with its capacity is `Buffer.Retention`.
-    @available(*, deprecated, renamed: "Buffer.Retention")
-    public typealias Retention = Buffer<Element>.Retention
+    @inlinable
+    package static func bucket(
+        for hash: Int,
+        seed: Int,
+        capacity: Tagged<Bucket, Cardinal>
+    ) -> Bucket.Position {
+        let count = UInt(bitPattern: Int(bitPattern: capacity))
+        return Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: hash ^ seed) % count))
+    }
+
+    @inlinable
+    public var bucket: Bucket.Ops.View {
+        mutating _read {
+            yield.init(&self)
+        }
+    }
+}
+
+extension Hash.Table where Element: ~Copyable {
+
+    @inlinable
+    public var forEach: ForEach.View {
+        mutating _read {
+            yield.init(&self)
+        }
+    }
+}
+
+extension Hash.Table where Element: ~Copyable {
+
+    @inlinable
+    public var positions: Positions.View {
+        mutating _read {
+            yield.init(&self)
+        }
+        mutating _modify {
+            var view: Positions.View = .init(&self)
+            yield &view
+        }
+    }
+}
+
+extension Hash.Table where Element: ~Copyable {
+
+    @inlinable
+    package func _distance(from: Bucket.Position, to: Bucket.Position) -> UInt {
+        let mask = Int(bitPattern: capacity) &- 1
+        let rawTo = Int(bitPattern: to)
+        let rawFrom = Int(bitPattern: from)
+        return UInt(bitPattern: (rawTo &- rawFrom) & mask)
+    }
+
+    @inlinable
+    package mutating func _shiftChain(into emptied: Bucket.Position) {
+        var hole = emptied
+        var current = Cyclic.Group.successor(of: hole, capacity: capacity)
+        while self[hash: current] != Self.empty {
+            let ideal = Self.bucket(for: self[hash: current], seed: _seed, capacity: capacity)
+
+            if _distance(from: ideal, to: hole) < _distance(from: ideal, to: current) {
+                self[hash: hole] = self[hash: current]
+                self[position: hole] = self[position: current]
+                self[bucketOfRank: self[position: hole]] = hole
+                self[hash: current] = Self.empty
+                hole = current
+            }
+            current = Cyclic.Group.successor(of: current, capacity: capacity)
+        }
+    }
+
+    @inlinable
+    @discardableResult
+    public mutating func remove(
+        hashValue: Hash.Value,
+        equals: (Index<Element>) -> Bool
+    ) -> Index<Element>? {
+        guard let index = index(forHash: hashValue, equals: equals) else {
+            return nil
+        }
+
+        let position = self[position: index]
+        self[hash: index] = Self.empty
+        _count = _count.subtract.saturating(.one)
+        _shiftChain(into: index)
+        return position
+    }
+
+    @inlinable
+    @discardableResult
+    public mutating func remove<Context: ~Copyable>(
+        hashValue: Hash.Value,
+        context: borrowing Context,
+        equals: (Index<Element>, borrowing Context) -> Bool
+    ) -> Index<Element>? {
+        guard !isEmpty else { return nil }
+        let hash = Self.normalize(hashValue)
+        let capacity = self.capacity
+        var currentBucket = Self.bucket(for: hash, seed: _seed, capacity: capacity)
+        var probes = 0
+        let capacityRaw = Int(bitPattern: capacity)
+
+        while probes < capacityRaw {
+            let storedHash = self[hash: currentBucket]
+
+            if storedHash == Self.empty {
+                return nil
+            }
+
+            if storedHash == hash {
+                let position = self[position: currentBucket]
+                if equals(position, context) {
+                    self[hash: currentBucket] = Self.empty
+                    _count = _count.subtract.saturating(.one)
+                    _shiftChain(into: currentBucket)
+                    return position
+                }
+            }
+
+            currentBucket = Cyclic.Group.successor(of: currentBucket, capacity: capacity)
+            probes &+= 1
+        }
+
+        return nil
+    }
+
+    @inlinable
+    public mutating func remove(at bucketIdx: Bucket.Position) {
+        precondition(self[hash: bucketIdx] != Self.empty)
+        self[hash: bucketIdx] = Self.empty
+        _count = _count.subtract.saturating(.one)
+        _shiftChain(into: bucketIdx)
+    }
+
+    @inlinable
+    public var remove: Remove.View {
+        mutating _read {
+            yield.init(&self)
+        }
+        mutating _modify {
+            var view: Remove.View = .init(&self)
+            yield &view
+        }
+    }
 }

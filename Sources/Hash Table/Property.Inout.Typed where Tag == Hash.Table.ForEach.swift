@@ -6,23 +6,6 @@ public import Property
 import Store
 public import Tagged
 
-extension Hash.Table.ForEach where Element: ~Copyable {
-
-    public typealias View = Property<Hash.Table<Element>.ForEach, Hash.Table<Element>>.Inout.Typed<
-        Element
-    >
-}
-
-extension Hash.Table where Element: ~Copyable {
-
-    @inlinable
-    public var forEach: ForEach.View {
-        mutating _read {
-            yield.init(&self)
-        }
-    }
-}
-
 extension Property.Inout.Typed
 where Tag == Hash.Table<Element>.ForEach, Base == Hash.Table<Element>, Element: ~Copyable {
 
