@@ -24,10 +24,10 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     package func _distance(from: Bucket.Position, to: Bucket.Position) -> UInt {
-        let mask = capacity.underlying.rawValue &- 1
-        let rawTo = to.underlying.rawValue
-        let rawFrom = from.underlying.rawValue
-        return (rawTo &- rawFrom) & mask
+        let mask = Int(bitPattern: capacity) &- 1
+        let rawTo = Int(bitPattern: to)
+        let rawFrom = Int(bitPattern: from)
+        return UInt(bitPattern: (rawTo &- rawFrom) & mask)
     }
 
     @inlinable
@@ -76,9 +76,10 @@ extension Hash.Table where Element: ~Copyable {
         let hash = Self.normalize(hashValue)
         let capacity = self.capacity
         var currentBucket = Self.bucket(for: hash, seed: _seed, capacity: capacity)
-        var probes: UInt = 0
+        var probes = 0
+        let capacityRaw = Int(bitPattern: capacity)
 
-        while probes < capacity.underlying.rawValue {
+        while probes < capacityRaw {
             let storedHash = self[hash: currentBucket]
 
             if storedHash == Self.empty {

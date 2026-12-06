@@ -36,7 +36,7 @@ extension __HashIndexed where Dense: ~Copyable {
         if case .some = duplicate {
             return element
         }
-        let position = Index<E>(_unchecked: Ordinal(elements.count.underlying.rawValue))
+        let position = Index<E>(_unchecked: Ordinal(elements.count.underlying))
         elements.append(element)
         indices.insert(_unchecked: (), position: position, hashValue: hashValue)
         return nil
@@ -49,9 +49,9 @@ extension __HashIndexed where Dense: ~Copyable {
 
         let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
         let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
-            candidate.underlying.rawValue == removed.underlying.rawValue
+            candidate == removed
         }
-        precondition(erased?.underlying.rawValue == position.underlying.rawValue)
+        precondition(erased == position)
 
         let removed = _removeShiftingDown(at: position)
 
@@ -81,10 +81,10 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public func forEach(_ body: (borrowing Dense.Element) -> Void) {
-        var raw: UInt = 0
-        let end = indices.count.underlying.rawValue
+        var raw = 0
+        let end = Int(bitPattern: indices.count)
         while raw < end {
-            let slot = Index<Dense.Element>(_unchecked: Ordinal(raw))
+            let slot = Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: raw)))
             body(elements[slot])
             raw &+= 1
         }
@@ -130,9 +130,9 @@ extension __HashIndexed where Dense: ~Copyable {
 
         let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
         let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
-            candidate.underlying.rawValue == removed.underlying.rawValue
+            candidate == removed
         }
-        precondition(erased?.underlying.rawValue == position.underlying.rawValue)
+        precondition(erased == position)
 
         let removed = _removeShiftingDown(at: position)
 
@@ -147,11 +147,11 @@ extension __HashIndexed where Dense: ~Copyable {
     package mutating func _removeShiftingDown<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(at position: Index<E>) -> E
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
 
-        var frontier = elements.count.underlying.rawValue &- 1
-        var carry = elements.move(at: Index<E>(_unchecked: Ordinal(frontier)))
-        while position.underlying.rawValue < frontier {
+        var frontier = Int(bitPattern: elements.count) &- 1
+        var carry = elements.move(at: Index<E>(_unchecked: Ordinal(UInt(bitPattern: frontier))))
+        while Int(bitPattern: position) < frontier {
             frontier &-= 1
-            let slot = Index<E>(_unchecked: Ordinal(frontier))
+            let slot = Index<E>(_unchecked: Ordinal(UInt(bitPattern: frontier)))
             swap(&carry, &elements[slot])
         }
         return carry

@@ -564,22 +564,34 @@ private func runEngineStream(seed: UInt64) -> Model.Verdict {
     return stream.finish()
 }
 
-extension Model.Element.Tracked: @retroactive Swift::Hashable {
+/// A tracked member that hashes by its group and equals by its id, so groups collide on purpose.
+private struct TrackedMember: ~Copyable {
+    let tracked: Model.Element.Tracked
 
-    public borrowing func hash(into hasher: inout Hasher) {
+    init(id: Int, group: Int, census: Model.Census) {
+        tracked = Model.Element.Tracked(id: id, group: group, census: census)
+    }
+}
+
+extension TrackedMember: Swift::Hashable {
+
+    var id: Int { tracked.id }
+
+    var group: Int { tracked.group }
+
+    var serial: Int { tracked.serial }
+
+    borrowing func hash(into hasher: inout Hasher) {
         hasher.combine(group)
     }
 
-    public static func == (
-        lhs: borrowing Model.Element.Tracked,
-        rhs: borrowing Model.Element.Tracked
-    ) -> Bool {
+    static func == (lhs: borrowing TrackedMember, rhs: borrowing TrackedMember) -> Bool {
         lhs.id == rhs.id
     }
 }
 
 private struct TrackedStream: ~Copyable {
-    var column: OrderedColumn<Model.Element.Tracked>
+    var column: OrderedColumn<TrackedMember>
     var members: [(id: Int, group: Int)] = []
     var rng: Model.Random
     var verdict: Model.Verdict
@@ -589,8 +601,8 @@ private struct TrackedStream: ~Copyable {
 
     init(seed: UInt64, census: Model.Census) {
         var rng = Model.Random(seed: seed)
-        self.column = OrderedColumn<Model.Element.Tracked>(
-            minimumCapacity: Tagged<Model.Element.Tracked, Cardinal>(UInt(rng.below(9)))
+        self.column = OrderedColumn<TrackedMember>(
+            minimumCapacity: Tagged<TrackedMember, Cardinal>(UInt(rng.below(9)))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -605,8 +617,8 @@ extension TrackedStream {
         return minted
     }
 
-    func probe(_ member: (id: Int, group: Int)) -> Model.Element.Tracked {
-        Model.Element.Tracked(id: member.id, group: member.group, census: census)
+    func probe(_ member: (id: Int, group: Int)) -> TrackedMember {
+        TrackedMember(id: member.id, group: member.group, census: census)
     }
 
     mutating func insertFresh() {
@@ -674,7 +686,7 @@ extension TrackedStream {
         let pick = members[index]
         verdict.record("pos id=\(pick.id) @\(index)")
         let position = column.position(of: probe(pick))
-        if position != Index<Model.Element.Tracked>(_unchecked: Ordinal(UInt(index))) {
+        if position != Index<TrackedMember>(_unchecked: Ordinal(UInt(index))) {
             verdict.diverged([
                 "position(of: id \(pick.id)): \(String(describing: position)), model \(index)"
             ])
@@ -686,7 +698,7 @@ extension TrackedStream {
         let old = members[index]
         let minted = freshID()
         verdict.record("mutate@\(index) \(old.id)→\(minted.id) g\(old.group)→g\(minted.group)")
-        column[Index<Model.Element.Tracked>(_unchecked: Ordinal(UInt(index)))] = probe(minted)
+        column[Index<TrackedMember>(_unchecked: Ordinal(UInt(index)))] = probe(minted)
         members[index] = minted
     }
 
@@ -713,11 +725,11 @@ extension TrackedStream {
     func audit() -> [String] {
         var findings: [String] = []
         let count = column.count
-        if count != Tagged<Model.Element.Tracked, Cardinal>(UInt(members.count)) {
+        if count != Tagged<TrackedMember, Cardinal>(UInt(members.count)) {
             findings.append("count: column \(count), model \(members.count)")
         }
         for (offset, member) in members.enumerated() {
-            let slot = Index<Model.Element.Tracked>(_unchecked: Ordinal(UInt(offset)))
+            let slot = Index<TrackedMember>(_unchecked: Ordinal(UInt(offset)))
             let resident = column[slot].id
             if resident != member.id {
                 findings.append(
@@ -828,7 +840,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
         var second = OrderedColumn<Key>(minimumCapacity: Tagged<Key, Cardinal>(_unchecked: Cardinal(8)))
         var members: [Key] = []
 
-        (0..<48).forEach { id in
+        for id in (0..<48) {
             let key = Key(id: id, collisionDivisor: 3)
             first.insert(Key(id: key.id, group: key.group))
             second.insert(Key(id: key.id, group: key.group))
@@ -863,17 +875,17 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
     @Test
     func `growth re-seeds; every live member stays findable in insertion order`() {
         var column = OrderedColumn<Key>(minimumCapacity: .zero)
-        (0..<200).forEach { id in
+        for id in (0..<200) {
             column.insert(Key(id: id, collisionDivisor: 5))
         }
         let count = column.count
         #expect(count == Tagged<Key, Cardinal>(_unchecked: Cardinal(200)))
-        (0..<200).forEach { id in
+        for id in (0..<200) {
             let position = column.position(of: Key(id: id, collisionDivisor: 5))
             #expect(position == Index<Key>(_unchecked: Ordinal(UInt(id))))
         }
         var seen: [Int] = []
-        column.forEach { seen.append($0.id) }
+        column.forEach({ seen.append($0.id) })
         #expect(seen == Array(0..<200))
         let coherent = Hash.Coherence.violations(column)
         #expect(coherent.isEmpty, "\(coherent)")
@@ -894,7 +906,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         column.removeAll(capacity: .kept)
         column.removeAll(capacity: .released)
         let count = column.count
-        #expect(count == Tagged<Key, Cardinal>(_unchecked: Cardinal(0)))
+        #expect(count == Tagged<Key, Cardinal>.zero)
         let coherent = Hash.Coherence.violations(column)
         #expect(coherent.isEmpty, "\(coherent)")
         column.insert(absent)
@@ -906,13 +918,13 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
     func `duplicate hand-back returns the argument instance, never the member`() {
         let census = Model.Census()
         do {
-            var column = OrderedColumn<Model.Element.Tracked>(
-                minimumCapacity: Tagged<Model.Element.Tracked, Cardinal>(4)
+            var column = OrderedColumn<TrackedMember>(
+                minimumCapacity: Tagged<TrackedMember, Cardinal>(4)
             )
 
-            column.insert(Model.Element.Tracked(id: 1, group: 0, census: census))
+            column.insert(TrackedMember(id: 1, group: 0, census: census))
 
-            if let rejected = column.insert(Model.Element.Tracked(id: 1, group: 0, census: census)) {
+            if let rejected = column.insert(TrackedMember(id: 1, group: 0, census: census)) {
                 let serial = rejected.serial
                 #expect(serial == 1)
             } else {
@@ -921,7 +933,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
             let diedMid = census.died.sorted()
             #expect(diedMid == [1])
             let stillContained = column.contains(
-                Model.Element.Tracked(id: 1, group: 0, census: census)
+                TrackedMember(id: 1, group: 0, census: census)
             )
             #expect(stillContained)
         }

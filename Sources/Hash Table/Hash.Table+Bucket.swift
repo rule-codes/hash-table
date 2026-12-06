@@ -21,11 +21,8 @@ extension Hash.Table where Element: ~Copyable {
         seed: Int,
         capacity: Tagged<Bucket, Cardinal>
     ) -> Bucket.Position {
-        Bucket.Position(
-            _unchecked: Ordinal(
-                UInt(bitPattern: hash ^ seed) % capacity.underlying.rawValue
-            )
-        )
+        let count = UInt(bitPattern: Int(bitPattern: capacity))
+        return Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: hash ^ seed) % count))
     }
 
     @inlinable

@@ -39,7 +39,7 @@ extension `Hash.Table Tests` {
             let duplicate = table.insert(position: 1, hashValue: typedHash((42)), equals: { $0 == 0 })
             #expect(!duplicate)
             let n = table.count
-            #expect(n == Tagged<Int, Cardinal>(_unchecked: Cardinal(1)))
+            #expect(n == Tagged<Int, Cardinal>.one)
         }
 
         @Test
@@ -118,7 +118,7 @@ extension `Hash.Table Tests` {
             let raw = (seed ^ 13) != 0 ? (seed ^ 13) : (seed ^ 21)
             let h = Hash.Value(_unchecked: raw)
 
-            (0..<5).forEach { position in
+            for position in (0..<5) {
                 let inserted = table.insert(
                     position: Index<Int>(_unchecked: Ordinal(UInt(position))),
                     hashValue: h,
@@ -164,7 +164,7 @@ private func expectWrappedCluster(
     #expect(count == Tagged<Int, Cardinal>(UInt(positions.count)))
 
     var bucketRaw = 0
-    let end = Int(bitPattern: table.capacity.underlying.rawValue)
+    let end = Int(bitPattern: table.capacity)
     while bucketRaw < end {
         let bucket = Hash.Table<Int>.Bucket.Position(
             _unchecked: Ordinal(UInt(bucketRaw))
@@ -264,7 +264,7 @@ extension `Hash.Table Tests` {
             let absent = column.remove(5)
             #expect(absent == nil)
             var seen: [Int] = []
-            column.forEach { seen.append($0) }
+            column.forEach({ seen.append($0) })
             #expect(seen == [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11])
             let coherent = Hash.Coherence.violations(column)
             #expect(coherent.isEmpty, "\(coherent)")
@@ -283,7 +283,7 @@ extension `Hash.Table Tests` {
             let zero = column.remove(0)
             #expect(zero == 0)
             var seen: [Int] = []
-            column.forEach { seen.append($0) }
+            column.forEach({ seen.append($0) })
             #expect(seen == [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15])
             let n = column.count
             #expect(n == Tagged<Int, Cardinal>(_unchecked: Cardinal(14)))
@@ -321,7 +321,7 @@ extension `Hash.Table Tests` {
                         let removed = column.remove(victim)
                         #expect(removed == victim, "start \(start), stride \(stride), victim \(victim)")
                         var seen: [Int] = []
-                        column.forEach { seen.append($0) }
+                        column.forEach({ seen.append($0) })
                         #expect(seen == expected, "start \(start), stride \(stride), victim \(victim)")
                         let violations = Hash.Coherence.violations(column)
                         #expect(
@@ -496,29 +496,29 @@ extension `Hash.Table Tests` {
         @Test
         func `a clone of a grown column holds every member in order, and removing from it leaves the original whole`() {
             var column = OrderedColumn<Int>(minimumCapacity: .zero)
-            (0..<200).forEach { member in
+            for member in (0..<200) {
                 column.insert(member * 3)
             }
 
             var copy = column.clone()
 
             var copied: [Int] = []
-            copy.forEach { member in copied.append(member) }
+            copy.forEach({ copied.append($0) })
             #expect(copied == (0..<200).map { $0 * 3 })
             let coherentCopy = Hash.Coherence.violations(copy)
             #expect(coherentCopy.isEmpty, "\(coherentCopy)")
 
-            stride(from: 0, to: 200, by: 2).forEach { member in
+            for member in stride(from: 0, to: 200, by: 2) {
                 _ = copy.remove(member * 3)
             }
 
             var kept: [Int] = []
-            copy.forEach { member in kept.append(member) }
+            copy.forEach({ kept.append($0) })
             #expect(kept == stride(from: 1, to: 200, by: 2).map { $0 * 3 })
             let coherentCopyAfterRemoval = Hash.Coherence.violations(copy)
             #expect(coherentCopyAfterRemoval.isEmpty, "\(coherentCopyAfterRemoval)")
             var original: [Int] = []
-            column.forEach { member in original.append(member) }
+            column.forEach({ original.append($0) })
             #expect(original == (0..<200).map { $0 * 3 })
             let coherentOriginal = Hash.Coherence.violations(column)
             #expect(coherentOriginal.isEmpty, "\(coherentOriginal)")
@@ -628,7 +628,7 @@ extension `Hash.Table Tests` {
         @Test
         func `removing all without keeping capacity gives the buckets back, and the table takes members again`() {
             var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(100)))
-            (0..<50).forEach { member in
+            for member in (0..<50) {
                 table.insert(_unchecked: (), position: Index<Int>(_unchecked: Ordinal(UInt(member))), hashValue: typedHash(member))
             }
 
@@ -663,12 +663,12 @@ extension `Hash.Table Tests` {
             let removed = column.remove(3)
             #expect(removed == nil)
 
-            (0..<200).forEach { member in
+            for member in (0..<200) {
                 column.insert(member * 3)
             }
 
             var members: [Int] = []
-            column.forEach { member in members.append(member) }
+            column.forEach({ members.append($0) })
             #expect(members == (0..<200).map { $0 * 3 })
             let violations = Hash.Coherence.violations(column)
             #expect(violations.isEmpty, "\(violations)")

@@ -84,7 +84,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
             yield &elements[slot]
             let newHash = Hash.Value(_unchecked: elements[slot].hashValue)
             let duplicate = indices.position(forHash: newHash, context: slot) { position, written in
-                position.underlying.rawValue != written.underlying.rawValue
+                position != written
                     && elements[position] == elements[written]
             }
             precondition(
@@ -93,7 +93,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
             )
             if oldHash != newHash {
                 indices.remove(hashValue: oldHash, context: slot) { position, mutated in
-                    position.underlying.rawValue == mutated.underlying.rawValue
+                    position == mutated
                 }
                 indices.insert(_unchecked: (), position: slot, hashValue: newHash)
             }
@@ -106,7 +106,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
         to element: consuming Dense.Element
     ) {
         precondition(
-            slot.underlying.rawValue == indices.count.underlying.rawValue,
+            Int(bitPattern: slot) == Int(bitPattern: indices.count),
             "indexed seam: initialize is lawful only at the back (slot == count)"
         )
         let hashValue = Hash.Value(_unchecked: element.hashValue)
@@ -117,15 +117,15 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
     @inlinable
     public mutating func move(at slot: Index<Dense.Element>) -> Dense.Element {
         let last = Index<Dense.Element>(
-            _unchecked: Ordinal(indices.count.underlying.rawValue &- 1)
+            _unchecked: Ordinal(UInt(bitPattern: Int(bitPattern: indices.count) &- 1))
         )
         precondition(
-            slot.underlying.rawValue == last.underlying.rawValue,
+            slot == last,
             "indexed seam: move is lawful only at the back (slot == count − 1)"
         )
         let element = elements.move(at: slot)
         indices.remove(hashValue: Hash.Value(_unchecked: element.hashValue), context: slot) { position, removed in
-            position.underlying.rawValue == removed.underlying.rawValue
+            position == removed
         }
         return element
     }
@@ -156,10 +156,10 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public mutating func removeAll() {
-        var remaining = indices.count.underlying.rawValue
+        var remaining = Int(bitPattern: indices.count)
         while remaining > 0 {
             remaining &-= 1
-            _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(remaining)))
+            _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: remaining))))
         }
         indices.remove.all(capacity: .kept)
     }

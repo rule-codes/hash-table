@@ -56,7 +56,7 @@ private func column(
     _ census: Census
 ) -> Column<Member> {
     var column = Column<Member>(minimumCapacity: Tagged<Member, Cardinal>(_unchecked: Cardinal(UInt(capacity))))
-    ids.forEach { id in
+    for id in ids {
         _ = column.insert(Member(id, census))
     }
     return column
@@ -137,7 +137,7 @@ extension `Shared+Hash.Indexed Tests` {
             let census = Census()
             do {
                 var shared = Buffer<Column<Member>>.Shared(column(of: 0..<3, roomFor: 100, census))
-                (3..<100).forEach { id in
+                for id in (3..<100) {
                     shared.initialize(at: slot(id), to: Member(id, census))
                 }
                 let alive = census.destroyed.isEmpty
@@ -152,7 +152,7 @@ extension `Shared+Hash.Indexed Tests` {
             let census = Census()
             do {
                 var column = Column<Token>(minimumCapacity: .zero)
-                (0..<5).forEach { id in
+                for id in (0..<5) {
                     _ = column.insert(Token(id: id, census: census))
                 }
                 let shared = Buffer<Column<Token>>.Shared(column)
