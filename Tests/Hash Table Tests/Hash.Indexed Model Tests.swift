@@ -132,7 +132,7 @@ private struct OrderedStream: ~Copyable {
     init(seed: UInt64, collisionDivisor: Int) {
         var rng = Model.Random(seed: seed)
         self.column = OrderedColumn<Key>(
-            minimumCapacity: Tagged<Key, Cardinal>(UInt(rng.below(17)))
+            minimumCapacity: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -158,7 +158,7 @@ extension OrderedStream {
     }
 
     mutating func insertDuplicate() {
-        let pick = model.members[rng.below(model.members.count)]
+        let pick = model.members[rng.index(below: model.members.count)]
         verdict.record("dup id=\(pick.id)")
         if let rejected = column.insert(Key(id: pick.id, group: pick.group)) {
             if rejected.id != pick.id {
@@ -170,7 +170,7 @@ extension OrderedStream {
     }
 
     mutating func removePresent() {
-        let index = rng.below(model.members.count)
+        let index = rng.index(below: model.members.count)
         let pick = model.members[index]
         verdict.record("remove id=\(pick.id) @\(index)")
         if let removed = column.remove(pick) {
@@ -192,7 +192,7 @@ extension OrderedStream {
     }
 
     mutating func containsHit() {
-        let pick = model.members[rng.below(model.members.count)]
+        let pick = model.members[rng.index(below: model.members.count)]
         verdict.record("has id=\(pick.id)")
         if !column.contains(pick) {
             verdict.diverged(["live id \(pick.id) is not contained"])
@@ -208,7 +208,7 @@ extension OrderedStream {
     }
 
     mutating func positionHit() {
-        let index = rng.below(model.members.count)
+        let index = rng.index(below: model.members.count)
         let pick = model.members[index]
         verdict.record("pos id=\(pick.id) @\(index)")
         let position = column.position(of: pick)
@@ -220,7 +220,7 @@ extension OrderedStream {
     }
 
     mutating func mutateRehash() {
-        let index = rng.below(model.members.count)
+        let index = rng.index(below: model.members.count)
         let old = model.members[index]
         let new = freshKey()
         verdict.record("mutate@\(index) \(old.id)→\(new.id) g\(old.group)→g\(new.group)")
@@ -229,7 +229,7 @@ extension OrderedStream {
     }
 
     mutating func mutateSameGroup() {
-        let index = rng.below(model.members.count)
+        let index = rng.index(below: model.members.count)
         let old = model.members[index]
         let new = Key(id: nextID, group: old.group)
         nextID += 1
@@ -258,7 +258,7 @@ extension OrderedStream {
             verdict.diverged(["clone count \(copy.count), model \(model.members.count)"])
         }
         if !model.members.isEmpty {
-            let pick = model.members[rng.below(model.members.count)]
+            let pick = model.members[rng.index(below: model.members.count)]
             if !copy.contains(pick) {
                 verdict.diverged(["clone lost live id \(pick.id)"])
             }
@@ -278,7 +278,7 @@ extension OrderedStream {
     }
 
     mutating func step() {
-        var branch = rng.below(100)
+        var branch = rng.index(below: 100)
         if model.members.isEmpty, branch >= 26 { branch = 0 }
         switch branch {
         case 0..<26: insertFresh()
@@ -298,13 +298,13 @@ extension OrderedStream {
 
     mutating func run() {
         let operations = Model.operations(default: 1_000)
-        var op = 0
+        var op: Ordinal = .zero
         while op < operations, verdict.isClean {
             step()
             if Model.shouldAudit(op: op, of: operations) {
                 verdict.diverged(audit(column, against: model))
             }
-            op += 1
+            op = op.successor.saturating()
         }
     }
 
@@ -333,7 +333,7 @@ private struct EngineStream: ~Copyable {
     init(seed: UInt64) {
         var rng = Model.Random(seed: seed)
         self.table = Hash.Table<Key>(
-            minimumCapacity: Tagged<Key, Cardinal>(UInt(rng.below(17)))
+            minimumCapacity: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -379,7 +379,7 @@ extension EngineStream {
     }
 
     mutating func insertDuplicate() {
-        let id = liveIDs[rng.below(liveIDs.count)]
+        let id = liveIDs[rng.index(below: liveIDs.count)]
         guard let entry = byID[id] else {
             verdict.diverged(["model lost id \(id)"])
             return
@@ -397,7 +397,7 @@ extension EngineStream {
     }
 
     mutating func removePresent() {
-        let pick = rng.below(liveIDs.count)
+        let pick = rng.index(below: liveIDs.count)
         let id = liveIDs[pick]
         guard let entry = byID[id] else {
             verdict.diverged(["model lost id \(id)"])
@@ -431,7 +431,7 @@ extension EngineStream {
     }
 
     mutating func lookupHit() {
-        let id = liveIDs[rng.below(liveIDs.count)]
+        let id = liveIDs[rng.index(below: liveIDs.count)]
         guard let entry = byID[id] else {
             verdict.diverged(["model lost id \(id)"])
             return
@@ -527,7 +527,7 @@ extension EngineStream {
     }
 
     mutating func step() {
-        var branch = rng.below(100)
+        var branch = rng.index(below: 100)
         if liveIDs.isEmpty, branch >= 34 { branch = 0 }
         switch branch {
         case 0..<34: insertFresh()
@@ -543,13 +543,13 @@ extension EngineStream {
 
     mutating func run() {
         let operations = Model.operations(default: 1_000)
-        var op = 0
+        var op: Ordinal = .zero
         while op < operations, verdict.isClean {
             step()
             if Model.shouldAudit(op: op, of: operations) {
                 verdict.diverged(audit())
             }
-            op += 1
+            op = op.successor.saturating()
         }
     }
 
@@ -569,17 +569,17 @@ private struct TrackedMember: ~Copyable {
     let tracked: Model.Element.Tracked
 
     init(id: Int, group: Int, census: Model.Census) {
-        tracked = Model.Element.Tracked(id: id, group: group, census: census)
+        tracked = Model.Element.Tracked(id: Ordinal(UInt(id)), group: Ordinal(UInt(group)), census: census)
     }
 }
 
 extension TrackedMember: Swift::Hashable {
 
-    var id: Int { tracked.id }
+    var id: Int { Int(UInt64(tracked.id)) }
 
-    var group: Int { tracked.group }
+    var group: Int { Int(UInt64(tracked.group)) }
 
-    var serial: Int { tracked.serial }
+    var serial: Int { Int(UInt64(tracked.serial)) }
 
     borrowing func hash(into hasher: inout Hasher) {
         hasher.combine(group)
@@ -602,7 +602,7 @@ private struct TrackedStream: ~Copyable {
     init(seed: UInt64, census: Model.Census) {
         var rng = Model.Random(seed: seed)
         self.column = OrderedColumn<TrackedMember>(
-            minimumCapacity: Tagged<TrackedMember, Cardinal>(UInt(rng.below(9)))
+            minimumCapacity: Tagged<TrackedMember, Cardinal>(UInt(UInt64(rng.below(9))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -632,7 +632,7 @@ extension TrackedStream {
     }
 
     mutating func insertDuplicate() {
-        let pick = members[rng.below(members.count)]
+        let pick = members[rng.index(below: members.count)]
         verdict.record("dup id=\(pick.id)")
         if let rejected = column.insert(probe(pick)) {
             if rejected.id != pick.id {
@@ -644,7 +644,7 @@ extension TrackedStream {
     }
 
     mutating func removePresent() {
-        let index = rng.below(members.count)
+        let index = rng.index(below: members.count)
         let pick = members[index]
         verdict.record("remove id=\(pick.id) @\(index)")
         if let removed = column.remove(probe(pick)) {
@@ -666,7 +666,7 @@ extension TrackedStream {
     }
 
     mutating func containsHit() {
-        let pick = members[rng.below(members.count)]
+        let pick = members[rng.index(below: members.count)]
         verdict.record("has id=\(pick.id)")
         if !column.contains(probe(pick)) {
             verdict.diverged(["live id \(pick.id) is not contained"])
@@ -682,7 +682,7 @@ extension TrackedStream {
     }
 
     mutating func positionHit() {
-        let index = rng.below(members.count)
+        let index = rng.index(below: members.count)
         let pick = members[index]
         verdict.record("pos id=\(pick.id) @\(index)")
         let position = column.position(of: probe(pick))
@@ -694,7 +694,7 @@ extension TrackedStream {
     }
 
     mutating func mutateRehash() {
-        let index = rng.below(members.count)
+        let index = rng.index(below: members.count)
         let old = members[index]
         let minted = freshID()
         verdict.record("mutate@\(index) \(old.id)→\(minted.id) g\(old.group)→g\(minted.group)")
@@ -747,7 +747,7 @@ extension TrackedStream {
     }
 
     mutating func step() {
-        var branch = rng.below(100)
+        var branch = rng.index(below: 100)
         if members.isEmpty, branch >= 30 { branch = 0 }
         switch branch {
         case 0..<30: insertFresh()
@@ -765,13 +765,13 @@ extension TrackedStream {
 
     mutating func run() {
         let operations = Model.operations(default: 600)
-        var op = 0
+        var op: Ordinal = .zero
         while op < operations, verdict.isClean {
             step()
             if Model.shouldAudit(op: op, of: operations) {
                 verdict.diverged(audit())
             }
-            op += 1
+            op = op.successor.saturating()
         }
     }
 
@@ -963,5 +963,12 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         #expect(twelveFound == slot)
         let coherentChanged = Hash.Coherence.violations(column)
         #expect(coherentChanged.isEmpty, "\(coherentChanged)")
+    }
+}
+
+extension Model.Random {
+    /// A position below `count` in this file's `Int`-indexed model arrays.
+    fileprivate mutating func index(below count: Int) -> Int {
+        Int(UInt64(below(Cardinal(UInt(count)))))
     }
 }
