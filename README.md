@@ -1,6 +1,6 @@
 # hash-table
 
-Use this package when you are building a hashed collection and need the index underneath it. `Hash.Table<Element>` maps hash values to positions in storage the caller owns: it never holds elements, and the caller's `equals` closure, given a candidate position, decides identity. `Hash.Indexed<Dense>` puts a `Hash.Table<Element>` over a dense store and gives you an insertion-ordered set of `Swift.Hashable` members. Start from `Hash.Indexed<Dense>` for a ready-made unique column; start from `Hash.Table<Element>` when your collection owns its own storage. For a ready ordered set or ordered dictionary, use the swift-set-ordered or swift-dictionary-ordered packages, which build on this one.
+Use this package when you are building a hashed collection and need the index underneath it. `Hash.Table<Element>` maps hash values to positions in storage the caller owns: it never holds elements, and the caller's `equals` closure, given a candidate position, decides identity. `Hash.Indexed<Dense>` puts a `Hash.Table<Element>` over a dense store and gives you an insertion-ordered set of `Swift.Hashable` members. Start from `Hash.Indexed<Dense>` for a ready-made unique column; start from `Hash.Table<Element>` when your collection owns its own storage. For a ready ordered set or ordered dictionary, use the Set Ordered or Dictionary Ordered packages, which build on this one.
 
 ## Laws
 
