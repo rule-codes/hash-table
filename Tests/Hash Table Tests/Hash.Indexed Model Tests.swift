@@ -564,7 +564,6 @@ private func runEngineStream(seed: UInt64) -> Model.Verdict {
     return stream.finish()
 }
 
-/// A tracked member that hashes by its group and equals by its id, so groups collide on purpose.
 private struct TrackedMember: ~Copyable {
     let tracked: Model.Element.Tracked
 
@@ -967,7 +966,6 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
 }
 
 extension Model.Random {
-    /// A position below `count` in this file's `Int`-indexed model arrays.
     fileprivate mutating func index(below count: Int) -> Int {
         Int(UInt64(below(Cardinal(UInt(count)))))
     }

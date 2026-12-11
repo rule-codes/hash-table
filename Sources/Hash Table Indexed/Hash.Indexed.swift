@@ -24,7 +24,6 @@ where Dense.Element: Swift::Hashable {
     @usableFromInline
     package var indices: Hash.Table<Dense.Element>
 
-    /// Composes a column over `elements`, whose slots `0..<count` hold its members, and indexes them.
     @inlinable
     public init(elements: consuming Dense, count: Tagged<Dense.Element, Cardinal>) {
         precondition(
@@ -50,7 +49,6 @@ where Dense.Element: Swift::Hashable {
 
 extension __HashIndexed where Dense: ~Copyable {
 
-    /// Composes a column from members and an index that already agree with each other.
     @inlinable
     package init(elements: consuming Dense, indices: consuming Hash.Table<Dense.Element>) {
         self.elements = elements
