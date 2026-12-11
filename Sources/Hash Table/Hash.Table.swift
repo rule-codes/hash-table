@@ -17,8 +17,8 @@ public import Tagged
 
 extension Hash {
 
+    // UNFROZEN: its storage planes are still being designed.
     @safe
-    @frozen
     public struct Table<Element: ~Copyable>: ~Copyable {
 
         @usableFromInline
@@ -58,7 +58,6 @@ extension Hash {
             _rankToBucket = Self.makeRankPlane(capacity: hashCapacity)
         }
 
-        /// Composes a table from planes that already agree with each other.
         @inlinable
         package init(
             count: Tagged<Element, Cardinal>,
@@ -97,10 +96,6 @@ extension Hash.Table where Element: ~Copyable {
         return plane
     }
 
-    /// The bucket count for a table that should hold `minimumCapacity` members.
-    ///
-    /// A table asked to hold none has no buckets, so making and dropping it allocates nothing. Its first
-    /// insert grows it to eight.
     @inlinable
     package static func capacity(
         for minimumCapacity: Tagged<Element, Cardinal>
