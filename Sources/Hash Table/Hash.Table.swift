@@ -129,8 +129,7 @@ extension Hash.Table where Element: ~Copyable {
     }
 }
 
-// swift-linter:disable:next unchecked sendable without reason
-// REASON: a table is noncopyable and the only owner of its two planes, which hold hashes and positions as `Int` and no
+// SAFETY: a table is noncopyable and the only owner of its two planes, which hold hashes and positions as `Int` and no
 // element, so whoever holds it has them alone; nothing outside it points into them.
 extension Hash.Table: @unchecked Sendable where Element: Sendable {}
 
