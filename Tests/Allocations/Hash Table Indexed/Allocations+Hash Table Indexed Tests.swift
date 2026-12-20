@@ -153,7 +153,10 @@
 
         @Test
         func `Indexed shared init by hand`() {
-            Self.record("__BufferShared.init(_:)", expected: 5) {
+            Self.record(
+                "__BufferShared.init(_: Hash.Indexed<Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<Element>>.Linear>)",
+                expected: 5
+            ) {
                 let made = Buffer<Indexed>.Shared(Indexed(minimumCapacity: 4))
                 Benchmark.consume(made.count)
             }
