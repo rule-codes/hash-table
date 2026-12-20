@@ -390,7 +390,7 @@ extension `Hash.Table Tests` {
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a subscript write equal to another member is refused`() async {
             await #expect(processExitsWith: .failure) {
                 var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
@@ -415,7 +415,7 @@ extension `Hash.Table Tests` {
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `composing over a dense store that holds a member twice is refused`() async {
             await #expect(processExitsWith: .failure) {
                 var dense = DenseColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
