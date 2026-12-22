@@ -36,14 +36,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Hash.Table.Bucket.Ops` (enum)
 - `Hash.Table.Bucket.Ops.View` (typealias)
 - `Hash.Table.Bucket.Position` (typealias)
-- `Hash.Table.ForEach` (enum)
-- `Hash.Table.ForEach.View` (typealias)
 - `Hash.Table.Position` (typealias)
-- `Hash.Table.Positions` (enum)
-- `Hash.Table.Positions.View` (typealias)
 - `Hash.Table.Protocol` (typealias)
-- `Hash.Table.Remove` (enum)
-- `Hash.Table.Remove.View` (typealias)
 
 ### Hash_Table_Indexed
 
