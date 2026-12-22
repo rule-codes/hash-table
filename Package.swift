@@ -59,10 +59,6 @@ let package = Package(
             url: "https://github.com/rule-codes/cardinal",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/finite",
-            branch: "main"
-        ),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Slots", "Sharing"]),
         .package(
             url: "https://github.com/rule-codes/storage",
@@ -90,7 +86,6 @@ let package = Package(
                 .product(name: "Index", package: "index"),
                 .product(name: "Property", package: "property"),
                 .product(name: "Affine", package: "affine"),
-                .product(name: "Finite", package: "finite"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Slots", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
@@ -138,7 +133,6 @@ let package = Package(
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Store", package: "store"),
                 .target(name: "Hash Table"),
                 .target(name: "Hash Table Indexed"),
                 .target(name: "Hash Table Test Support"),
