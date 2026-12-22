@@ -26,10 +26,7 @@ where Dense.Element: Swift::Hashable {
 
     @inlinable
     public init(elements: consuming Dense, count: Tagged<Dense.Element, Cardinal>) {
-        precondition(
-            count.underlying.rawValue <= elements.capacity.underlying.rawValue,
-            "Hash.Indexed: count exceeds the dense store's capacity"
-        )
+        precondition(count.underlying.rawValue <= elements.capacity.underlying.rawValue)
         var indices = Hash.Table<Dense.Element>(minimumCapacity: elements.capacity)
         var raw: UInt = 0
         while raw < count.underlying.rawValue {
@@ -38,7 +35,7 @@ where Dense.Element: Swift::Hashable {
             let duplicate = indices.position(forHash: hashValue, context: slot) { position, member in
                 elements[position] == elements[member]
             }
-            precondition(duplicate == nil, "Hash.Indexed: the dense store holds a member twice")
+            precondition(duplicate == nil)
             indices.insert(_unchecked: (), position: slot, hashValue: hashValue)
             raw &+= 1
         }
@@ -53,13 +50,6 @@ extension __HashIndexed where Dense: ~Copyable {
     package init(elements: consuming Dense, indices: consuming Hash.Table<Dense.Element>) {
         self.elements = elements
         self.indices = indices
-    }
-}
-
-extension __HashIndexed where Dense: ~Copyable {
-    @inlinable
-    public consuming func take() -> Dense {
-        elements
     }
 }
 
@@ -85,10 +75,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
                 position != written
                     && elements[position] == elements[written]
             }
-            precondition(
-                duplicate == nil,
-                "Hash.Indexed: a subscript write must not make a member equal to another member"
-            )
+            precondition(duplicate == nil)
             if oldHash != newHash {
                 indices.remove(hashValue: oldHash, context: slot) { position, mutated in
                     position == mutated
@@ -103,10 +90,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
         at slot: Index<Dense.Element>,
         to element: consuming Dense.Element
     ) {
-        precondition(
-            Int(bitPattern: slot) == Int(bitPattern: indices.count),
-            "indexed seam: initialize is lawful only at the back (slot == count)"
-        )
+        precondition(Int(bitPattern: slot) == Int(bitPattern: indices.count))
         let hashValue = Hash.Value(_unchecked: element.hashValue)
         elements.initialize(at: slot, to: element)
         indices.insert(_unchecked: (), position: slot, hashValue: hashValue)
@@ -117,10 +101,7 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
         let last = Index<Dense.Element>(
             _unchecked: Ordinal(UInt(bitPattern: Int(bitPattern: indices.count) &- 1))
         )
-        precondition(
-            slot == last,
-            "indexed seam: move is lawful only at the back (slot == count − 1)"
-        )
+        precondition(slot == last)
         let element = elements.move(at: slot)
         indices.remove(hashValue: Hash.Value(_unchecked: element.hashValue), context: slot) { position, removed in
             position == removed
@@ -159,6 +140,6 @@ extension __HashIndexed where Dense: ~Copyable {
             remaining &-= 1
             _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: remaining))))
         }
-        indices.remove.all(capacity: .kept)
+        indices.removeAll(capacity: .kept)
     }
 }

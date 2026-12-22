@@ -474,7 +474,7 @@ extension EngineStream {
     mutating func wipe() {
         let keep = rng.chance(50)
         verdict.record("wipe keep=\(keep)")
-        table.remove.all(capacity: keep ? .kept : .released)
+        table.removeAll(capacity: keep ? .kept : .released)
         for id in liveIDs.prefix(4) {
             if let entry = byID[id] { retire(id, entry.group) }
         }

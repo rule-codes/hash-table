@@ -415,6 +415,21 @@ extension `Hash.Table Tests` {
             #expect(violations.isEmpty, "\(violations)")
         }
 
+        @Test
+        func `composing over a dense store finds each member whose hash collides, and keeps the store's capacity`() {
+            var dense = DenseColumn<Colliding>(minimumCapacity: Tagged<Colliding, Cardinal>(_unchecked: Cardinal(4)))
+            for id in 0..<3 { dense.append(Colliding(id: id)) }
+            let capacity = dense.capacity
+            let count = dense.count
+            let column = OrderedColumn<Colliding>(elements: dense, count: count)
+            #expect(column.capacity == capacity)
+            for id in 0..<3 {
+                #expect(column.position(of: Colliding(id: id)) == Index<Colliding>(_unchecked: Ordinal(UInt(id))))
+            }
+            #expect(column.position(of: Colliding(id: 3)) == nil)
+            #expect(Hash.Coherence.violations(column).isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1)))
         func `composing over a dense store that holds a member twice is refused`() async {
             await #expect(processExitsWith: .failure) {
@@ -461,6 +476,12 @@ extension `Hash.Table Tests` {
             #expect(threes == 1)
         }
     }
+}
+
+private struct Colliding: Swift::Hashable {
+    let id: Int
+
+    func hash(into hasher: inout Hasher) {}
 }
 
 private struct HashItem: ~Copyable {
@@ -576,14 +597,12 @@ extension `Hash.Table Tests` {
             let position = table.position(forHash: hash, equals: { _ in true })
             let positionWithContext = table.position(forHash: hash, context: 0) { _, _ in true }
             let bucket = table.index(forHash: hash, equals: { _ in true })
-            let bucketWithContext = table.index(forHash: hash, context: 0) { _, _ in true }
             let contains = table.contains(hashValue: hash, equals: { _ in true })
             let containsWithContext = table.contains(forHash: hash, context: 0) { _, _ in true }
 
             #expect(position == nil)
             #expect(positionWithContext == nil)
             #expect(bucket == nil)
-            #expect(bucketWithContext == nil)
             #expect(!contains)
             #expect(!containsWithContext)
             #expect(table.capacity == .zero)
@@ -632,7 +651,7 @@ extension `Hash.Table Tests` {
                 table.insert(_unchecked: (), position: Index<Int>(_unchecked: Ordinal(UInt(member))), hashValue: typedHash(member))
             }
 
-            table.remove.all(capacity: .released)
+            table.removeAll(capacity: .released)
 
             #expect(table.capacity == .zero)
             let isEmpty = table.isEmpty
@@ -648,7 +667,7 @@ extension `Hash.Table Tests` {
         func `removing all while keeping capacity leaves a table without buckets as it was`() {
             var table = Hash.Table<Int>(minimumCapacity: .zero)
 
-            table.remove.all(capacity: .kept)
+            table.removeAll(capacity: .kept)
 
             #expect(table.capacity == .zero)
             let visited = table.count

@@ -55,7 +55,7 @@ extension __HashIndexed where Dense: ~Copyable {
 
         let removed = _removeShiftingDown(at: position)
 
-        indices.positions.decrement(after: position)
+        indices.decrement(after: position)
         return removed
     }
 
@@ -65,7 +65,7 @@ extension __HashIndexed where Dense: ~Copyable {
     )
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         elements.removeAll(capacity: retention)
-        indices.remove.all(capacity: retention)
+        indices.removeAll(capacity: retention)
     }
 
     @inlinable
@@ -89,44 +89,6 @@ extension __HashIndexed where Dense: ~Copyable {
         E: Copyable
     {
         Self(elements: elements.clone(), indices: indices.clone())
-    }
-}
-
-extension __HashIndexed where Dense: ~Copyable {
-
-    @inlinable
-    public func position<E: ~Copyable, Context: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        matching hashValue: Hash.Value,
-        context: borrowing Context,
-        equals: (borrowing E, borrowing Context) -> Bool
-    ) -> Index<E>?
-    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        indices.position(forHash: hashValue, context: context) { position, context in
-            equals(elements[position], context)
-        }
-    }
-
-    @inlinable
-    public mutating func remove<E: ~Copyable, Context: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        matching hashValue: Hash.Value,
-        context: borrowing Context,
-        equals: (borrowing E, borrowing Context) -> Bool
-    ) -> E?
-    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        guard let position = position(matching: hashValue, context: context, equals: equals) else {
-            return nil
-        }
-
-        let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
-        let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
-            candidate == removed
-        }
-        precondition(erased == position)
-
-        let removed = _removeShiftingDown(at: position)
-
-        indices.positions.decrement(after: position)
-        return removed
     }
 }
 

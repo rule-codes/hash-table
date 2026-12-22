@@ -463,45 +463,6 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
-    public borrowing func index<Context: ~Copyable>(
-        forHash hashValue: Hash.Value,
-        context: borrowing Context,
-        equals: (Index<Element>, borrowing Context) -> Bool
-    ) -> Bucket.Position? {
-        guard !isEmpty else { return nil }
-        let hash = Self.normalize(hashValue)
-        let capacityCount = capacity
-
-        let capacity = Int(bitPattern: capacityCount)
-        let mask = capacity &- 1
-        var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
-        var probes = 0
-        return unsafe _buffer.withUnsafePointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
-            while probes < capacity {
-
-                let storedHash = unsafe hashes[bucket]
-
-                if storedHash == Self.empty {
-                    return nil
-                }
-
-                if storedHash == hash {
-                    let found = Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
-                    let position = self[position: found]
-                    if equals(position, context) {
-                        return found
-                    }
-                }
-
-                bucket = (bucket &+ 1) & mask
-                probes &+= 1
-            }
-
-            return nil
-        }
-    }
-
-    @inlinable
     public borrowing func contains(
         hashValue: Hash.Value,
         equals: (Index<Element>) -> Bool
@@ -577,30 +538,6 @@ extension Hash.Table where Element: ~Copyable {
     public var bucket: Bucket.Ops.View {
         mutating _read {
             yield.init(&self)
-        }
-    }
-}
-
-extension Hash.Table where Element: ~Copyable {
-
-    @inlinable
-    public var forEach: ForEach.View {
-        mutating _read {
-            yield.init(&self)
-        }
-    }
-}
-
-extension Hash.Table where Element: ~Copyable {
-
-    @inlinable
-    public var positions: Positions.View {
-        mutating _read {
-            yield.init(&self)
-        }
-        mutating _modify {
-            var view: Positions.View = .init(&self)
-            yield &view
         }
     }
 }
@@ -689,21 +626,38 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
-    public mutating func remove(at bucketIdx: Bucket.Position) {
-        precondition(self[hash: bucketIdx] != Self.empty)
-        self[hash: bucketIdx] = Self.empty
-        _count = _count.subtract.saturating(.one)
-        _shiftChain(into: bucketIdx)
+    public mutating func removeAll(capacity retention: Buffer.Retention = .released) {
+        _count = .zero
+        guard retention == .released else {
+            _buffer.fill(metadata: Self.empty)
+            _buffer.fill(payload: 0)
+            return
+        }
+        let capacity = Self.capacity(for: .zero)
+        var buffer = Buffer<
+            Store.Split<
+                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
+                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
+            >
+        >.Slots(
+            capacity: capacity.retag(Int.self),
+            metadataInitial: Self.empty
+        )
+        buffer.fill(payload: 0)
+        _buffer = buffer
+        _rankToBucket = Self.makeRankPlane(capacity: capacity)
     }
 
     @inlinable
-    public var remove: Remove.View {
-        mutating _read {
-            yield.init(&self)
-        }
-        mutating _modify {
-            var view: Remove.View = .init(&self)
-            yield &view
+    package mutating func decrement(after removed: Index<Element>) {
+        var rankRaw = Int(bitPattern: removed) &+ 1
+        let endRaw = Int(bitPattern: _count)
+        while rankRaw <= endRaw {
+            let bucket = self[bucketOfRank: Index<Element>(_unchecked: Ordinal(UInt(bitPattern: rankRaw)))]
+            let lowered = Index<Element>(_unchecked: Ordinal(UInt(bitPattern: rankRaw &- 1)))
+            self[position: bucket] = lowered
+            self[bucketOfRank: lowered] = bucket
+            rankRaw &+= 1
         }
     }
 }

@@ -21,18 +21,6 @@ public protocol __HashTableProtocol: ~Copyable {
     ) -> Position?
 }
 
-extension __HashTableProtocol where Self: ~Copyable {
-
-    @inlinable
-    public borrowing func contains<Context: ~Copyable>(
-        forHash hashValue: Hash.Value,
-        context: borrowing Context,
-        equals: (Position, borrowing Context) -> Bool
-    ) -> Bool {
-        position(forHash: hashValue, context: context, equals: equals) != nil
-    }
-}
-
 extension Hash.Table where Element: ~Copyable {
 
     public typealias `Protocol` = __HashTableProtocol

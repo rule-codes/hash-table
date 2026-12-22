@@ -18,10 +18,6 @@
             return made
         }()
 
-        private static func contained<T: __HashTableProtocol & ~Copyable>(_ table: borrowing T) -> Bool {
-            table.contains(forHash: Self.first, context: 0, equals: { _, _ in true })
-        }
-
         @Test
         func `Table insert by hand`() {
             Self.record("Hash.Table.insert(position:hashValue:equals:)", expected: 0) {
@@ -65,16 +61,6 @@
         }
 
         @Test
-        func `Table remove at by hand`() {
-            Self.record("Hash.Table.remove(at:)", expected: 0) {
-                Self.table.insert(position: 1, hashValue: Self.second, equals: { _ in false })
-                if let bucket = Self.table.index(forHash: Self.second, equals: { $0 == 1 }) {
-                    Self.table.remove(at: bucket)
-                }
-            }
-        }
-
-        @Test
         func `Table position by hand`() {
             Self.record("Hash.Table.position(forHash:equals:)", expected: 0) {
                 Benchmark.consume(Self.table.position(forHash: Self.first, equals: { $0 == 0 }))
@@ -96,13 +82,6 @@
         }
 
         @Test
-        func `Table index context by hand`() {
-            Self.record("Hash.Table.index(forHash:context:equals:)", expected: 0) {
-                Benchmark.consume(Self.table.index(forHash: Self.first, context: 0, equals: { $0 == $1 }))
-            }
-        }
-
-        @Test
         func `Table contains by hand`() {
             Self.record("Hash.Table.contains(hashValue:equals:)", expected: 0) {
                 Benchmark.consume(Self.table.contains(hashValue: Self.first, equals: { $0 == 0 }))
@@ -113,13 +92,6 @@
         func `Table contains context by hand`() {
             Self.record("Hash.Table.contains(forHash:context:equals:)", expected: 0) {
                 Benchmark.consume(Self.table.contains(forHash: Self.first, context: 0, equals: { $0 == $1 }))
-            }
-        }
-
-        @Test
-        func `Table protocol contains by hand`() {
-            Self.record("__HashTableProtocol.contains(forHash:context:equals:)", expected: 0) {
-                Benchmark.consume(Self.contained(Self.table))
             }
         }
 
@@ -138,47 +110,10 @@
         }
 
         @Test
-        func `Table for each by hand`() {
-            Self.record("Hash.Table.forEach", expected: 0) {
-                Self.table.forEach.occupied { _, position in Benchmark.consume(position) }
-            }
-        }
-
-        @Test
-        func `Table for each occupied by hand`() {
-            Self.record("Property.Inout.Typed.occupied(_:)", expected: 0) {
-                Self.table.forEach.occupied { bucket, _ in Benchmark.consume(bucket) }
-            }
-        }
-
-        @Test
-        func `Table positions by hand`() {
-            Self.record("Hash.Table.positions", expected: 0) {
-                Self.table.positions.decrement(after: 1)
-            }
-        }
-
-        @Test
-        func `Table positions decrement by hand`() {
-            Self.record("Property.Inout.Typed.decrement(after:)", expected: 0) {
-                Self.table.positions.decrement(after: 1)
-            }
-        }
-
-        @Test
-        func `Table remove view by hand`() {
-            Self.record("Hash.Table.remove", expected: 0) {
-                var made = Table(minimumCapacity: 0)
-                made.remove.all(capacity: .kept)
-                Benchmark.consume(made.count)
-            }
-        }
-
-        @Test
         func `Table remove all by hand`() {
-            Self.record("Property.Inout.Typed.all(capacity:)", expected: 0) {
+            Self.record("Hash.Table.removeAll(capacity:)", expected: 0) {
                 var made = Table(minimumCapacity: 0)
-                made.remove.all(capacity: .kept)
+                made.removeAll(capacity: .kept)
                 Benchmark.consume(made.count)
             }
         }
