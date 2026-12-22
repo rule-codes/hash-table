@@ -963,6 +963,23 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         let coherentChanged = Hash.Coherence.violations(column)
         #expect(coherentChanged.isEmpty, "\(coherentChanged)")
     }
+
+    @Test
+    func `a member is found and removed by a borrowed part of it`() {
+        var column = OrderedColumn<Key>(minimumCapacity: 4)
+        for id in 0..<3 { _ = column.insert(Key(id: id, group: 3)) }
+        let probe = Key(id: 1, group: 3)
+        let found = column.position(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
+        #expect(found == Index<Key>(_unchecked: Ordinal(UInt(1))))
+        let removed = column.remove(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
+        #expect(removed == probe)
+        let again = column.remove(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
+        #expect(again == nil)
+        let last = column.position(of: Key(id: 2, group: 3))
+        #expect(last == Index<Key>(_unchecked: Ordinal(UInt(1))))
+        let violations = Hash.Coherence.violations(column)
+        #expect(violations.isEmpty, "\(violations)")
+    }
 }
 
 extension Model.Random {

@@ -15,6 +15,7 @@
     private typealias Indexed = Hash.Indexed<Column>
 
     extension Allocations {
+        private static let seven = Hash.Value(_unchecked: 7.hashValue)
         // SAFETY: the counted suite is serialized; each test body leaves this fixture as it found it.
         nonisolated(unsafe) private static var set: Indexed = {
             var made = Indexed(minimumCapacity: 4)
@@ -78,6 +79,23 @@
             Self.record("__HashIndexed.remove(_:)", expected: 0) {
                 Benchmark.consume(Self.set.insert(7))
                 Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed position matching by hand`() {
+            Self.record("__HashIndexed.position(matching:context:equals:)", expected: 0) {
+                Benchmark.consume(
+                    Self.set.position(matching: Hash.Value(_unchecked: 1.hashValue), context: 1) { $0 == $1 }
+                )
+            }
+        }
+
+        @Test
+        func `Indexed remove matching by hand`() {
+            Self.record("__HashIndexed.remove(matching:context:equals:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Benchmark.consume(Self.set.remove(matching: Self.seven, context: 7) { $0 == $1 })
             }
         }
 

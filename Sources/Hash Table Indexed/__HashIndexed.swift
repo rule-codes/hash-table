@@ -95,6 +95,44 @@ extension __HashIndexed where Dense: ~Copyable {
 extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
+    public func position<E: ~Copyable, Context: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        matching hashValue: Hash.Value,
+        context: borrowing Context,
+        equals: (borrowing E, borrowing Context) -> Bool
+    ) -> Index<E>?
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        indices.position(forHash: hashValue, context: context) { position, context in
+            equals(elements[position], context)
+        }
+    }
+
+    @inlinable
+    public mutating func remove<E: ~Copyable, Context: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        matching hashValue: Hash.Value,
+        context: borrowing Context,
+        equals: (borrowing E, borrowing Context) -> Bool
+    ) -> E?
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        guard let position = position(matching: hashValue, context: context, equals: equals) else {
+            return nil
+        }
+
+        let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
+        let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
+            candidate == removed
+        }
+        precondition(erased == position)
+
+        let removed = _removeShiftingDown(at: position)
+
+        indices.decrement(after: position)
+        return removed
+    }
+}
+
+extension __HashIndexed where Dense: ~Copyable {
+
+    @inlinable
     package mutating func _removeShiftingDown<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(at position: Index<E>) -> E
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
 
