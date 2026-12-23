@@ -43,20 +43,23 @@ extension __HashIndexed where Dense: ~Copyable {
     }
 
     @inlinable
+    @discardableResult
+    public mutating func insert<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        _ element: consuming E,
+        at position: Index<E>
+    ) -> E?
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        let end = indices.count.map(Ordinal.init)
+        let rejected = insert(element)
+        if position < end, holds(end) { move(at: end, to: position) }
+        return rejected
+    }
+
+    @inlinable
     public mutating func remove<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(_ element: borrowing E) -> E?
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         guard let position = position(of: element) else { return nil }
-
-        let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
-        let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
-            candidate == removed
-        }
-        precondition(erased == position)
-
-        let removed = _removeShiftingDown(at: position)
-
-        indices.decrement(after: position)
-        return removed
+        return remove(at: position)
     }
 
     @inlinable
@@ -116,33 +119,6 @@ extension __HashIndexed where Dense: ~Copyable {
         guard let position = position(matching: hashValue, context: context, equals: equals) else {
             return nil
         }
-
-        let storedHash = Hash.Value(_unchecked: elements[position].hashValue)
-        let erased = indices.remove(hashValue: storedHash, context: position) { candidate, removed in
-            candidate == removed
-        }
-        precondition(erased == position)
-
-        let removed = _removeShiftingDown(at: position)
-
-        indices.decrement(after: position)
-        return removed
-    }
-}
-
-extension __HashIndexed where Dense: ~Copyable {
-
-    @inlinable
-    package mutating func _removeShiftingDown<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(at position: Index<E>) -> E
-    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-
-        var frontier = Int(bitPattern: elements.count) &- 1
-        var carry = elements.move(at: Index<E>(_unchecked: Ordinal(UInt(bitPattern: frontier))))
-        while Int(bitPattern: position) < frontier {
-            frontier &-= 1
-            let slot = Index<E>(_unchecked: Ordinal(UInt(bitPattern: frontier)))
-            swap(&carry, &elements[slot])
-        }
-        return carry
+        return remove(at: position)
     }
 }

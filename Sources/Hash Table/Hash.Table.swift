@@ -649,15 +649,27 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
-    package mutating func decrement(after removed: Index<Element>) {
-        var rankRaw = Int(bitPattern: removed) &+ 1
-        let endRaw = Int(bitPattern: _count)
-        while rankRaw <= endRaw {
-            let bucket = self[bucketOfRank: Index<Element>(_unchecked: Ordinal(UInt(bitPattern: rankRaw)))]
-            let lowered = Index<Element>(_unchecked: Ordinal(UInt(bitPattern: rankRaw &- 1)))
-            self[position: bucket] = lowered
-            self[bucketOfRank: lowered] = bucket
-            rankRaw &+= 1
-        }
+    package mutating func remove(rank: Index<Element>) {
+        let bucket = self[bucketOfRank: rank]
+        self[hash: bucket] = Self.empty
+        _count = _count.subtract.saturating(.one)
+        _shiftChain(into: bucket)
+    }
+}
+
+extension Hash.Table where Element: ~Copyable {
+
+    @inlinable
+    package mutating func swap(rank first: Index<Element>, with second: Index<Element>) {
+        let firstBucket = self[bucketOfRank: first]
+        let secondBucket = self[bucketOfRank: second]
+        place(second, in: firstBucket)
+        place(first, in: secondBucket)
+    }
+
+    @inlinable
+    package mutating func place(_ rank: Index<Element>, in bucket: Bucket.Position) {
+        self[position: bucket] = rank
+        self[bucketOfRank: rank] = bucket
     }
 }

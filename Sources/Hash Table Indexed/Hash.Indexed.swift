@@ -102,11 +102,13 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
             _unchecked: Ordinal(UInt(bitPattern: Int(bitPattern: indices.count) &- 1))
         )
         precondition(slot == last)
-        let element = elements.move(at: slot)
-        indices.remove(hashValue: Hash.Value(_unchecked: element.hashValue), context: slot) { position, removed in
-            position == removed
-        }
-        return element
+        indices.remove(rank: slot)
+        return elements.move(at: slot)
+    }
+
+    @inlinable
+    public mutating func swapAt(_ i: Index<Dense.Element>, _ j: Index<Dense.Element>) {
+        swap(at: i, with: j)
     }
 }
 
@@ -141,5 +143,161 @@ extension __HashIndexed where Dense: ~Copyable {
             _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: remaining))))
         }
         indices.removeAll(capacity: .kept)
+    }
+}
+
+extension __HashIndexed where Dense: ~Copyable {
+
+    @inlinable
+    package static func rank(_ raw: Int) -> Index<Dense.Element> {
+        Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: raw)))
+    }
+
+    @inlinable
+    package func holds(_ position: Index<Dense.Element>) -> Bool {
+        position < indices.count.map(Ordinal.init)
+    }
+
+    @inlinable
+    package mutating func exchange(_ first: Int, _ second: Int) {
+        elements.swapAt(Self.rank(first), Self.rank(second))
+        indices.swap(rank: Self.rank(first), with: Self.rank(second))
+    }
+}
+
+extension __HashIndexed where Dense: ~Copyable {
+
+    @inlinable
+    public mutating func swap(at i: Index<Dense.Element>, with j: Index<Dense.Element>) {
+        precondition(holds(i) && holds(j))
+        guard i != j else { return }
+        exchange(Int(bitPattern: i), Int(bitPattern: j))
+    }
+
+    @inlinable
+    public mutating func move(at source: Index<Dense.Element>, to destination: Index<Dense.Element>) {
+        precondition(holds(source) && holds(destination))
+        let end = Int(bitPattern: destination)
+        var current = Int(bitPattern: source)
+        let step = current < end ? 1 : -1
+        let bucket = indices[bucketOfRank: source]
+        while current != end {
+            let next = Self.rank(current &+ step)
+            elements.swapAt(Self.rank(current), next)
+            indices.place(Self.rank(current), in: indices[bucketOfRank: next])
+            current &+= step
+        }
+        indices.place(destination, in: bucket)
+    }
+
+    @inlinable
+    public mutating func reverse() {
+        var lower = 0
+        var upper = Int(bitPattern: indices.count) &- 1
+        while lower < upper {
+            exchange(lower, upper)
+            lower &+= 1
+            upper &-= 1
+        }
+    }
+
+    @inlinable
+    public mutating func shuffle(using generator: inout some RandomNumberGenerator) {
+        let end = Int(bitPattern: indices.count)
+        var current = 0
+        while current &+ 1 < end {
+            let drawn = Int.random(in: current..<end, using: &generator)
+            if drawn != current { exchange(current, drawn) }
+            current &+= 1
+        }
+    }
+
+    @inlinable
+    public mutating func sort(
+        by areInIncreasingOrder: (borrowing Dense.Element, borrowing Dense.Element) -> Bool
+    ) {
+        var sources = Swift::Array(0..<Int(bitPattern: indices.count))
+        sources.sort { areInIncreasingOrder(elements[Self.rank($0)], elements[Self.rank($1)]) }
+        for start in sources.indices {
+            var current = start
+            while sources[current] != start {
+                let source = sources[current]
+                exchange(current, source)
+                sources[current] = current
+                current = source
+            }
+            sources[current] = current
+        }
+    }
+
+    @inlinable
+    public mutating func partition(
+        by belongsInSecondPartition: (borrowing Dense.Element) -> Bool
+    ) -> Index<Dense.Element> {
+        let end = Int(bitPattern: indices.count)
+        var pivot = 0
+        var current = 0
+        while current < end {
+            if !belongsInSecondPartition(elements[Self.rank(current)]) {
+                if pivot != current { exchange(pivot, current) }
+                pivot &+= 1
+            }
+            current &+= 1
+        }
+        return Self.rank(pivot)
+    }
+}
+
+extension __HashIndexed where Dense: ~Copyable, Dense.Element: Swift::Comparable {
+
+    @inlinable
+    public mutating func sort() {
+        sort { $0 < $1 }
+    }
+}
+
+extension __HashIndexed where Dense: ~Copyable {
+
+    @inlinable
+    @discardableResult
+    public mutating func replace(
+        at position: Index<Dense.Element>,
+        with element: consuming Dense.Element
+    ) -> Dense.Element {
+        precondition(holds(position) && elements[position] == element)
+        Swift::swap(&elements[position], &element)
+        return element
+    }
+
+    @inlinable
+    @discardableResult
+    public mutating func remove(at position: Index<Dense.Element>) -> Dense.Element {
+        let last = Self.rank(Int(bitPattern: indices.count) &- 1)
+        move(at: position, to: last)
+        return move(at: last)
+    }
+
+    @inlinable
+    public mutating func remove(in bounds: Swift::Range<Index<Dense.Element>>) {
+        let end = Int(bitPattern: indices.count)
+        var pivot = Int(bitPattern: bounds.lowerBound)
+        var current = Int(bitPattern: bounds.upperBound)
+        precondition(current <= end)
+        guard pivot != current else { return }
+        while current < end {
+            exchange(pivot, current)
+            pivot &+= 1
+            current &+= 1
+        }
+        while current > pivot {
+            current &-= 1
+            _ = move(at: Self.rank(current))
+        }
+    }
+
+    @inlinable
+    public mutating func removeAll(where shouldBeRemoved: (borrowing Dense.Element) -> Bool) {
+        let pivot = partition(by: shouldBeRemoved)
+        remove(in: pivot..<indices.count.map(Ordinal.init))
     }
 }

@@ -83,6 +83,122 @@
         }
 
         @Test
+        func `Indexed insert at by hand`() {
+            Self.record("__HashIndexed.insert(_:at:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Benchmark.consume(Self.set.remove(7))
+                Benchmark.consume(Self.set.insert(7, at: 0))
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed remove at by hand`() {
+            Self.record("__HashIndexed.remove(at:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Benchmark.consume(Self.set.remove(at: 1))
+            }
+        }
+
+        @Test
+        func `Indexed remove in by hand`() {
+            Self.record("__HashIndexed.remove(in:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.remove(in: 1..<2)
+            }
+        }
+
+        @Test
+        func `Indexed remove all where by hand`() {
+            Self.record("__HashIndexed.removeAll(where:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.removeAll { $0 == 7 }
+            }
+        }
+
+        @Test
+        func `Indexed replace at by hand`() {
+            Self.record("__HashIndexed.replace(at:with:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Benchmark.consume(Self.set.replace(at: 1, with: 7))
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed swap by hand`() {
+            Self.record("__HashIndexed.swap(at:with:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.swap(at: 0, with: 1)
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed swap at by hand`() {
+            Self.record("__HashIndexed.swapAt(_:_:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.swapAt(0, 1)
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed move to by hand`() {
+            Self.record("__HashIndexed.move(at:to:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.move(at: 1, to: 0)
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed reverse by hand`() {
+            Self.record("__HashIndexed.reverse()", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.reverse()
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed shuffle by hand`() {
+            Self.record("__HashIndexed.shuffle(using:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                var generator = SystemRandomNumberGenerator()
+                Self.set.shuffle(using: &generator)
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed partition by hand`() {
+            Self.record("__HashIndexed.partition(by:)", expected: 0) {
+                Benchmark.consume(Self.set.insert(7))
+                Benchmark.consume(Self.set.partition { $0 == 1 })
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed sort by hand`() {
+            Self.record("__HashIndexed.sort()", expected: 1) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.sort()
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
+        func `Indexed sort by by hand`() {
+            Self.record("__HashIndexed.sort(by:)", expected: 1) {
+                Benchmark.consume(Self.set.insert(7))
+                Self.set.sort { $0 > $1 }
+                Benchmark.consume(Self.set.remove(7))
+            }
+        }
+
+        @Test
         func `Indexed position matching by hand`() {
             Self.record("__HashIndexed.position(matching:context:equals:)", expected: 0) {
                 Benchmark.consume(
