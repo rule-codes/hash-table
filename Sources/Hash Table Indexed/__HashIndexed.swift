@@ -72,6 +72,14 @@ extension __HashIndexed where Dense: ~Copyable {
     }
 
     @inlinable
+    public mutating func reserve<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        minimum minimumCapacity: Tagged<E, Cardinal>
+    )
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        elements.reserve(minimum: minimumCapacity)
+    }
+
+    @inlinable
     public func forEach(_ body: (borrowing Dense.Element) -> Void) {
         var raw = 0
         let end = Int(bitPattern: indices.count)

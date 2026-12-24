@@ -213,6 +213,18 @@ struct `Hash.Indexed Tests` {
     }
 
     @Test
+    func `reserving a capacity keeps each key at its position and never shrinks`() {
+        var held = column(of: 0..<10)
+        held.reserve(minimum: Tagged<Key, Cardinal>(100))
+        #expect(held.capacity >= Tagged<Key, Cardinal>(100))
+        #expect(held.count == Tagged<Key, Cardinal>(10))
+        #expect(held.position(of: Key(id: 7, group: 7)) == slot(7))
+        let capacity = held.capacity
+        held.reserve(minimum: Tagged<Key, Cardinal>(1))
+        #expect(held.capacity == capacity)
+    }
+
+    @Test
     func `an insert in place makes no new table and no new store while capacity is left`() {
         var made = Column<Key>(minimumCapacity: 32)
         made.insert(Key(id: 0, group: 0))
