@@ -23,6 +23,40 @@ private func typedHash<T: Swift::Hashable & ~Copyable>(_ value: borrowing T) -> 
     Hash.Value(_unchecked: value.hashValue)
 }
 
+private func bucket(_ number: Int) -> Hash.Table<Int>.Bucket.Position {
+    Hash.Table<Int>.Bucket.Position(_unchecked: Ordinal(UInt(number)))
+}
+
+private func member(_ number: Int) -> Index<Int> {
+    Index<Int>(_unchecked: Ordinal(UInt(number)))
+}
+
+private func buckets(of table: borrowing Hash.Table<Int>) -> Int {
+    Int(bitPattern: table.capacity)
+}
+
+private func table(for members: Int) -> Hash.Table<Int> {
+    Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(UInt(members)))
+}
+
+private func hash(homing home: Int, round: Int = 1, in table: borrowing Hash.Table<Int>) -> Hash.Value {
+    Hash.Value(_unchecked: table._seed ^ (home &+ round &* buckets(of: table)))
+}
+
+private func contents(of table: borrowing Hash.Table<Int>) -> [[Int]] {
+    var found: [[Int]] = []
+    for number in 0..<buckets(of: table) {
+        let stored = table[hash: bucket(number)]
+        guard stored != Hash.Table<Int>.empty else {
+            found.append([])
+            continue
+        }
+        let held = table[position: bucket(number)]
+        found.append([stored, Int(bitPattern: held), Int(bitPattern: table[bucketOfRank: held])])
+    }
+    return found
+}
+
 enum `Hash.Table Tests` {}
 
 extension `Hash.Table Tests` {
@@ -691,6 +725,289 @@ extension `Hash.Table Tests` {
             #expect(members == (0..<200).map { $0 * 3 })
             let violations = Hash.Coherence.violations(column)
             #expect(violations.isEmpty, "\(violations)")
+        }
+    }
+}
+
+extension `Hash.Table Tests` {
+
+    @Suite
+    struct `Hash Table Size Tests` {
+
+        @Test
+        func `a table made for up to a thousand members takes them without growing and keeps a bucket empty`() {
+            for members in 0..<1_000 {
+                var made = table(for: members)
+                let size = buckets(of: made)
+                guard members > 0 else {
+                    #expect(size == 0)
+                    continue
+                }
+                #expect(size >= 8 && size & (size - 1) == 0, "\(members) members, \(size) buckets")
+                #expect(size <= Swift::max(8, 2 * (members * 10 / 7)), "\(members) members, \(size) buckets")
+                let seed = made._seed
+                for number in 0..<members {
+                    made.insert(_unchecked: (), position: member(number), hashValue: Hash.Value(_unchecked: number.hashValue))
+                }
+                let kept = buckets(of: made) == size && made._seed == seed
+                #expect(kept, "\(members) members grew the table")
+                #expect(members < size, "\(members) members, \(size) buckets")
+            }
+        }
+
+        @Test
+        func `every bucket of a new table is empty, and each table draws a seed of its own`() {
+            var seeds: Swift::Set<Int> = []
+            for members in [1, 8, 100, 1_000] {
+                for _ in 0..<8 {
+                    let made = table(for: members)
+                    seeds.insert(made._seed)
+                    let isEmpty = made.isEmpty
+                    #expect(isEmpty)
+                    let held = contents(of: made)
+                    let allEmpty = held.allSatisfy(\.isEmpty)
+                    #expect(allEmpty)
+                }
+            }
+            #expect(seeds.count == 32)
+        }
+
+        @Test
+        func `a table grows to twice its buckets only at the insert after seven tenths are taken`() {
+            var made = table(for: 0)
+            var expected = 0
+            for number in 0..<3_000 {
+                if number * 10 >= expected * 7 { expected = Swift::max(8, expected * 2) }
+                made.insert(_unchecked: (), position: member(number), hashValue: Hash.Value(_unchecked: number.hashValue))
+                let size = buckets(of: made)
+                #expect(size == expected, "insert \(number + 1)")
+            }
+        }
+
+        @Test
+        func `each bucket keeps the hash and the position written to it, whatever the others hold`() {
+            var made = table(for: 40)
+            let size = buckets(of: made)
+            for number in 0..<size {
+                made[hash: bucket(number)] = Int.max - number
+                made[position: bucket(number)] = member(3 * number + 1)
+            }
+            for number in 0..<size {
+                let stored = made[hash: bucket(number)]
+                let held = made[position: bucket(number)]
+                #expect(stored == Int.max - number)
+                #expect(held == member(3 * number + 1))
+            }
+            for number in stride(from: 0, to: size, by: 2) {
+                made[hash: bucket(number)] = Hash.Table<Int>.empty
+            }
+            for number in 0..<size {
+                let kept = number % 2 == 0 ? Hash.Table<Int>.empty : Int.max - number
+                let stored = made[hash: bucket(number)]
+                let held = made[position: bucket(number)]
+                #expect(stored == kept)
+                #expect(held == member(3 * number + 1))
+            }
+        }
+    }
+
+    @Suite
+    struct `Hash Table Walk Tests` {
+
+        @Test(arguments: [8, 32, 64, 4_096])
+        func `the bucket after the last is the first, and the distance back round the end is counted forward`(size: Int) {
+            var made = table(for: size * 7 / 10)
+            let drawn = buckets(of: made)
+            #expect(drawn == size)
+            for number in 0..<size {
+                let next = made.bucket.next(bucket(number))
+                #expect(next == bucket((number + 1) % size))
+            }
+            for from in [0, 1, size / 2, size - 1] {
+                for to in 0..<size {
+                    let distance = made._distance(from: bucket(from), to: bucket(to))
+                    #expect(distance == UInt((to - from + size) % size))
+                }
+            }
+        }
+
+        @Test(arguments: [8, 32, 64])
+        func `one run of equal hashes, starting at any bucket, is walked in order and no further than asked`(size: Int) {
+            let members = (size * 7 + 9) / 10
+            for start in 0..<size {
+                var made = table(for: size * 7 / 10)
+                let shared = hash(homing: start, in: made)
+                for number in 0..<members {
+                    made.insert(_unchecked: (), position: member(number), hashValue: shared)
+                }
+                let drawn = buckets(of: made)
+                #expect(drawn == size)
+                for number in 0..<members {
+                    let held = made[position: bucket((start + number) % size)]
+                    #expect(held == member(number))
+                    var asked = 0
+                    let found = made.position(forHash: shared) {
+                        asked += 1
+                        return $0 == member(number)
+                    }
+                    #expect(found == member(number))
+                    #expect(asked == number + 1, "start \(start), member \(number)")
+                }
+                var asked = 0
+                let absent = made.position(forHash: shared) { _ in
+                    asked += 1
+                    return false
+                }
+                #expect(absent == nil)
+                #expect(asked == members)
+            }
+        }
+
+        @Test
+        func `a lookup ends at the first empty bucket, although its hash is stored again past it`() {
+            for length in 1...4 {
+                for gap in 1...3 {
+                    for start in 0..<32 {
+                        var made = table(for: 20)
+                        let shared = hash(homing: start, in: made)
+                        for number in 0..<length {
+                            made.insert(_unchecked: (), position: member(number), hashValue: shared)
+                        }
+                        let past = bucket((start + length + gap) % 32)
+                        made[hash: past] = Hash.Table<Int>.normalize(shared)
+                        made[position: past] = member(31)
+                        var asked: [Index<Int>] = []
+                        let found = made.position(forHash: shared) {
+                            asked.append($0)
+                            return $0 == member(31)
+                        }
+                        #expect(found == nil, "start \(start), run \(length), gap \(gap)")
+                        #expect(asked == (0..<length).map { member($0) })
+                        let index = made.index(forHash: shared) { $0 == member(31) }
+                        #expect(index == nil)
+                        let removed = made.remove(hashValue: shared) { $0 == member(31) }
+                        #expect(removed == nil)
+                    }
+                }
+            }
+        }
+
+        @Test
+        func `an insert from any home takes the first empty bucket at or after it, past runs, gaps and the end`() {
+            for length in 1...4 {
+                for gap in 1...3 {
+                    for offset in 0...length {
+                        var made = table(for: 20)
+                        var taken: [Int] = []
+                        for step in 0..<16 where (step + offset) % (length + gap) < length {
+                            let number = (24 + step) % 32
+                            made.insert(_unchecked: (), position: member(taken.count), hashValue: hash(homing: number, in: made))
+                            taken.append(number)
+                        }
+                        for (position, number) in taken.enumerated() {
+                            let found = made.position(forHash: hash(homing: number, in: made)) { _ in true }
+                            #expect(found == member(position))
+                        }
+                        for home in 0..<32 {
+                            var copy = made.clone()
+                            let added = hash(homing: home, round: 2, in: copy)
+                            copy.insert(_unchecked: (), position: member(taken.count), hashValue: added)
+                            var expected = home
+                            while taken.contains(expected) { expected = (expected + 1) % 32 }
+                            let landed = copy[bucketOfRank: member(taken.count)]
+                            #expect(landed == bucket(expected), "run \(length), gap \(gap), home \(home)")
+                            let found = copy.position(forHash: added) { _ in true }
+                            #expect(found == member(taken.count))
+                            let size = buckets(of: copy)
+                            #expect(size == 32)
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test
+        func `removing any member of a run that goes round the end keeps every other one reachable from its home`() {
+            let homes = [6, 6, 0, 6, 1, 1]
+            for first in 0..<homes.count {
+                for second in 0..<homes.count where second != first {
+                    var made = table(for: 5)
+                    for (position, home) in homes.enumerated() {
+                        made.insert(_unchecked: (), position: member(position), hashValue: hash(homing: home, round: position + 1, in: made))
+                    }
+                    var left = Array(homes.indices)
+                    for victim in [first, second] {
+                        let removed = made.remove(hashValue: hash(homing: homes[victim], round: victim + 1, in: made)) {
+                            $0 == member(victim)
+                        }
+                        #expect(removed == member(victim))
+                        left.removeAll { $0 == victim }
+                        for position in left {
+                            let found = made.position(forHash: hash(homing: homes[position], round: position + 1, in: made)) {
+                                $0 == member(position)
+                            }
+                            #expect(found == member(position), "removed \(first) then \(second), lost \(position)")
+                        }
+                        let occupied = contents(of: made).filter { !$0.isEmpty }.count
+                        #expect(occupied == left.count)
+                    }
+                }
+            }
+        }
+    }
+
+    @Suite
+    struct `Hash Table Storage Tests` {
+
+        @Test(arguments: [1, 5, 22, 200, 2_000])
+        func `a clone holds the same seed and buckets, and a write to either leaves the other as it was`(members: Int) {
+            var made = table(for: 0)
+            for number in 0..<members {
+                made.insert(_unchecked: (), position: member(number), hashValue: Hash.Value(_unchecked: number.hashValue))
+            }
+            let copy = made.clone()
+            let seeds = (made._seed, copy._seed)
+            let counts = (made.count, copy.count)
+            #expect(seeds.0 == seeds.1)
+            #expect(counts.0 == counts.1)
+            let held = contents(of: made)
+            let cloned = contents(of: copy)
+            #expect(cloned == held)
+
+            made.removeAll(capacity: .kept)
+            let afterWipe = contents(of: copy)
+            #expect(afterWipe == held)
+
+            var second = copy.clone()
+            for number in 0..<buckets(of: second) {
+                second[hash: bucket(number)] = -1
+                second[position: bucket(number)] = member(0)
+            }
+            second[bucketOfRank: member(0)] = bucket(buckets(of: second) - 1)
+            let afterWrite = contents(of: copy)
+            #expect(afterWrite == held)
+        }
+
+        @Test
+        func `a member whose hash is zero is not taken for an empty bucket`() {
+            var made = table(for: 2)
+            let zero = Hash.Value(_unchecked: 0)
+            let one = Hash.Value(_unchecked: 1)
+            let first = made.insert(position: member(0), hashValue: zero) { _ in false }
+            let next = made.insert(position: member(1), hashValue: one) { _ in false }
+            #expect(first && next)
+            let occupied = contents(of: made).filter { !$0.isEmpty }.count
+            #expect(occupied == 2)
+            let atZero = made.position(forHash: zero) { $0 == member(0) }
+            let atOne = made.position(forHash: one) { $0 == member(1) }
+            #expect(atZero == member(0))
+            #expect(atOne == member(1))
+            let removed = made.remove(hashValue: zero) { $0 == member(0) }
+            #expect(removed == member(0))
+            let gone = made.position(forHash: zero) { $0 == member(0) }
+            let kept = made.position(forHash: one) { $0 == member(1) }
+            #expect(gone == nil)
+            #expect(kept == member(1))
         }
     }
 }
