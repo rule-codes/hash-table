@@ -213,6 +213,18 @@ struct `Hash.Indexed Tests` {
     }
 
     @Test
+    func `the span holds the keys in their positions`() {
+        var held = column(of: 0..<10)
+        held.swap(at: slot(0), with: slot(9))
+        let ids = held.withSpan { span in
+            var ids: [Int] = []
+            for index in span.indices { ids.append(span[index].id) }
+            return ids
+        }
+        #expect(ids == [9, 1, 2, 3, 4, 5, 6, 7, 8, 0])
+    }
+
+    @Test
     func `reserving a capacity keeps each key at its position and never shrinks`() {
         var held = column(of: 0..<10)
         held.reserve(minimum: Tagged<Key, Cardinal>(100))

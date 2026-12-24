@@ -80,6 +80,14 @@ extension __HashIndexed where Dense: ~Copyable {
     }
 
     @inlinable
+    public func withSpan<E: ~Copyable, Resource: Memory.Growable & ~Copyable, R: ~Copyable, Failure: Swift::Error>(
+        _ body: (Swift::Span<E>) throws(Failure) -> R
+    ) throws(Failure) -> R
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        try body(elements.span)
+    }
+
+    @inlinable
     public func forEach(_ body: (borrowing Dense.Element) -> Void) {
         var raw = 0
         let end = Int(bitPattern: indices.count)
