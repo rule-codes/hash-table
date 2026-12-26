@@ -425,6 +425,16 @@ extension `Hash.Table Tests` {
         }
 
         @Test(.timeLimit(.minutes(1)))
+        func `a table without buckets has no next bucket`() async {
+            await #expect(processExitsWith: .failure) {
+                var empty = table(for: 0)
+                _ = empty.bucket.next(bucket(0))
+            }
+            var small = table(for: 1)
+            #expect(small.bucket.next(bucket(buckets(of: small) - 1)) == bucket(0))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
         func `a subscript write equal to another member is refused`() async {
             await #expect(processExitsWith: .failure) {
                 var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))

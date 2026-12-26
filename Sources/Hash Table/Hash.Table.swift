@@ -99,6 +99,15 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
+    static func modulus(of capacity: Tagged<Bucket, Cardinal>) -> Bucket.Position.Modulus {
+        do throws(Cyclic.Group.Modulus.Error) {
+            return try capacity.map(Cyclic.Group.Modulus.init)
+        } catch {
+            preconditionFailure("hash table: a table without buckets has no next bucket")
+        }
+    }
+
+    @inlinable
     static func seed() -> Int {
         var generator = SystemRandomNumberGenerator()
         return Int(bitPattern: UInt(truncatingIfNeeded: generator.next() as UInt64))
@@ -283,6 +292,7 @@ extension Hash.Table where Element: ~Copyable {
         let newCapacity = Tagged<Bucket, Cardinal>(
             UInt(bitPattern: Swift::max(8, Int(bitPattern: oldCapacity) &* 2))
         )
+        let newModulus = Self.modulus(of: newCapacity)
         var newPlanes = Self.makePlanes(capacity: newCapacity)
 
         let oldCapacityRaw = Int(bitPattern: oldCapacity)
@@ -302,7 +312,7 @@ extension Hash.Table where Element: ~Copyable {
                 {
                     targetBucket = Cyclic.Group.successor(
                         of: targetBucket,
-                        capacity: newCapacity
+                        modulus: newModulus
                     )
                     probes &+= 1
                 }
@@ -537,7 +547,8 @@ extension Hash.Table where Element: ~Copyable {
     @inlinable
     package mutating func _shiftChain(into emptied: Bucket.Position) {
         var hole = emptied
-        var current = Cyclic.Group.successor(of: hole, capacity: capacity)
+        let modulus = Self.modulus(of: capacity)
+        var current = Cyclic.Group.successor(of: hole, modulus: modulus)
         while self[hash: current] != Self.empty {
             let ideal = Self.bucket(for: self[hash: current], seed: _seed, capacity: capacity)
 
@@ -548,7 +559,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: current] = Self.empty
                 hole = current
             }
-            current = Cyclic.Group.successor(of: current, capacity: capacity)
+            current = Cyclic.Group.successor(of: current, modulus: modulus)
         }
     }
 
@@ -581,6 +592,7 @@ extension Hash.Table where Element: ~Copyable {
         let capacity = self.capacity
         var currentBucket = Self.bucket(for: hash, seed: _seed, capacity: capacity)
         var probes = 0
+        let modulus = Self.modulus(of: capacity)
         let capacityRaw = Int(bitPattern: capacity)
 
         while probes < capacityRaw {
@@ -600,7 +612,7 @@ extension Hash.Table where Element: ~Copyable {
                 }
             }
 
-            currentBucket = Cyclic.Group.successor(of: currentBucket, capacity: capacity)
+            currentBucket = Cyclic.Group.successor(of: currentBucket, modulus: modulus)
             probes &+= 1
         }
 
