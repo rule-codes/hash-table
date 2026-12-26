@@ -59,6 +59,7 @@ let package = Package(
             url: "https://github.com/rule-codes/cardinal",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/span", branch: "main"),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Slots", "Sharing"]),
         .package(
             url: "https://github.com/rule-codes/storage",
@@ -100,6 +101,7 @@ let package = Package(
         .target(
             name: "Hash Table Indexed",
             dependencies: [
+                .product(name: "Span", package: "span"),
                 .product(name: "Buffer Sharing", package: "buffer"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Ownership", package: "ownership"),
