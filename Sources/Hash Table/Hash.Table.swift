@@ -342,31 +342,29 @@ extension Hash.Table where Element: ~Copyable {
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
 
-        return _planes.span.withUnsafeBufferPointer {
-            (hashes: UnsafeBufferPointer<Int>) -> Index<Element>? in
-            while probes < capacity {
+        let hashes = _planes.span
+        while probes < capacity {
 
-                let storedHash = unsafe hashes[bucket]
+            let storedHash = unsafe hashes[unchecked: bucket]
 
-                if storedHash == Self.empty {
-                    return nil
-                }
-
-                if storedHash == hash {
-                    let position = self[
-                        position: Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
-                    ]
-                    if equals(position) {
-                        return position
-                    }
-                }
-
-                bucket = (bucket &+ 1) & mask
-                probes &+= 1
+            if storedHash == Self.empty {
+                return nil
             }
 
-            return nil
+            if storedHash == hash {
+                let position = self[
+                    position: Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
+                ]
+                if equals(position) {
+                    return position
+                }
+            }
+
+            bucket = (bucket &+ 1) & mask
+            probes &+= 1
         }
+
+        return nil
     }
 
     @inlinable
@@ -383,31 +381,29 @@ extension Hash.Table where Element: ~Copyable {
         let mask = capacity &- 1
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
-        return _planes.span.withUnsafeBufferPointer {
-            (hashes: UnsafeBufferPointer<Int>) -> Index<Element>? in
-            while probes < capacity {
+        let hashes = _planes.span
+        while probes < capacity {
 
-                let storedHash = unsafe hashes[bucket]
+            let storedHash = unsafe hashes[unchecked: bucket]
 
-                if storedHash == Self.empty {
-                    return nil
-                }
-
-                if storedHash == hash {
-                    let position = self[
-                        position: Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
-                    ]
-                    if equals(position, context) {
-                        return position
-                    }
-                }
-
-                bucket = (bucket &+ 1) & mask
-                probes &+= 1
+            if storedHash == Self.empty {
+                return nil
             }
 
-            return nil
+            if storedHash == hash {
+                let position = self[
+                    position: Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
+                ]
+                if equals(position, context) {
+                    return position
+                }
+            }
+
+            bucket = (bucket &+ 1) & mask
+            probes &+= 1
         }
+
+        return nil
     }
 
     @inlinable
@@ -423,29 +419,28 @@ extension Hash.Table where Element: ~Copyable {
         let mask = capacity &- 1
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
-        return _planes.span.withUnsafeBufferPointer { (hashes: UnsafeBufferPointer<Int>) -> Bucket.Position? in
-            while probes < capacity {
+        let hashes = _planes.span
+        while probes < capacity {
 
-                let storedHash = unsafe hashes[bucket]
+            let storedHash = unsafe hashes[unchecked: bucket]
 
-                if storedHash == Self.empty {
-                    return nil
-                }
-
-                if storedHash == hash {
-                    let found = Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
-                    let position = self[position: found]
-                    if equals(position) {
-                        return found
-                    }
-                }
-
-                bucket = (bucket &+ 1) & mask
-                probes &+= 1
+            if storedHash == Self.empty {
+                return nil
             }
 
-            return nil
+            if storedHash == hash {
+                let found = Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: bucket)))
+                let position = self[position: found]
+                if equals(position) {
+                    return found
+                }
+            }
+
+            bucket = (bucket &+ 1) & mask
+            probes &+= 1
         }
+
+        return nil
     }
 
     @inlinable

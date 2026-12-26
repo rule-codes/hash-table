@@ -47,6 +47,18 @@ private struct Token: ~Copyable, Swift::Hashable {
     borrowing func hash(into hasher: inout Hasher) { hasher.combine(id / 3) }
 }
 
+@safe
+private struct Handle: ~Copyable, Swift::Hashable {
+    let id: Int
+    let closed: UnsafeMutablePointer<Int>
+
+    deinit { unsafe closed.pointee += 1 }
+
+    static func == (lhs: borrowing Handle, rhs: borrowing Handle) -> Bool { lhs.id == rhs.id }
+
+    borrowing func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
 private struct Generator: RandomNumberGenerator {
     var random: Model.Random
 
@@ -396,5 +408,21 @@ struct `Hash.Indexed Tests` {
             made.insert(1)
             made.remove(in: .zero..<slot(2))
         }
+    }
+
+    @Test
+    func `An inserted member lives until the column ends`() {
+        let closed = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+        unsafe closed.initialize(to: 0)
+        defer { unsafe closed.deallocate() }
+        var column = Column<Handle>()
+        for id in 0..<40 {
+            if let rejected = unsafe column.insert(Handle(id: id, closed: closed)) {
+                Issue.record("the new member \(rejected.id) was taken for a duplicate")
+            }
+            #expect(unsafe closed.pointee == 0, "closed at insert \(id)")
+        }
+        column.removeAll()
+        #expect(unsafe closed.pointee == 40)
     }
 }
