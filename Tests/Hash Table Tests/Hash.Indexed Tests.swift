@@ -251,6 +251,34 @@ struct `Hash.Indexed Tests` {
         #expect(made.capacity == capacity)
     }
 
+    @Test(arguments: [1, 2, 5, 11, 40])
+    func `a move between any two ranks keeps every member findable where the model has it`(size: Int) {
+        var made = column(of: 0..<size, collisions: 3)
+        var model = (0..<size).map { Key(id: $0, group: $0 / 3) }
+        func matches() -> Bool {
+            model.indices.allSatisfy { made.position(of: model[$0]) == slot($0) }
+                && notes(made) == model.map { [$0.id, $0.note] }
+        }
+        for first in 0..<size {
+            for second in 0..<size {
+                made.move(at: slot(first), to: slot(second))
+                model.insert(model.remove(at: first), at: second)
+                #expect(matches())
+            }
+        }
+        for id in size..<(size + 40) {
+            let key = Key(id: id, group: id / 3)
+            made.insert(key, at: slot(0))
+            model.insert(key, at: 0)
+        }
+        #expect(matches())
+        while !model.isEmpty {
+            #expect(made.remove(at: slot(0)) == model.removeFirst())
+            #expect(matches())
+        }
+        #expect(Hash.Coherence.violations(made).isEmpty)
+    }
+
     @Test
     func `rearranging and removing make no new table`() {
         var made = column(of: 0..<40, collisions: 4)

@@ -32,6 +32,9 @@ extension Hash {
         @usableFromInline
         package var _planes: Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
 
+        @usableFromInline
+        package var _bias: Int
+
         @inlinable
         public init(minimumCapacity: Tagged<Element, Cardinal> = .zero) {
             let hashCapacity = Self.capacity(for: minimumCapacity)
@@ -39,6 +42,7 @@ extension Hash {
             _seed = Self.seed()
             _capacity = hashCapacity
             _planes = Self.makePlanes(capacity: hashCapacity)
+            _bias = 0
         }
 
         @inlinable
@@ -46,12 +50,14 @@ extension Hash {
             count: Tagged<Element, Cardinal>,
             seed: Int,
             capacity: Tagged<Bucket, Cardinal>,
-            planes: consuming Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
+            planes: consuming Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear,
+            bias: Int
         ) {
             _count = count
             _seed = seed
             _capacity = capacity
             _planes = planes
+            _bias = bias
         }
     }
 }
@@ -126,10 +132,11 @@ extension Hash.Table where Element: ~Copyable {
     package subscript(position bucket: Bucket.Position) -> Index<Element> {
         get {
             let raw = _planes[Self.word(Int(bitPattern: capacity) &+ Int(bitPattern: bucket))]
-            return Index<Element>(_unchecked: Ordinal(UInt(bitPattern: raw)))
+            return Index<Element>(_unchecked: Ordinal(UInt(bitPattern: raw &- _bias)))
         }
         set {
-            _planes[Self.word(Int(bitPattern: capacity) &+ Int(bitPattern: bucket))] = Int(bitPattern: newValue)
+            _planes[Self.word(Int(bitPattern: capacity) &+ Int(bitPattern: bucket))] =
+                Int(bitPattern: newValue) &+ _bias
         }
     }
 
@@ -137,13 +144,19 @@ extension Hash.Table where Element: ~Copyable {
     package subscript(bucketOfRank rank: Index<Element>) -> Bucket.Position {
         get {
             precondition(Int(bitPattern: rank) < Int(bitPattern: capacity), "hash table: rank out of range")
-            let raw = _planes[Self.word(Int(bitPattern: capacity) &* 2 &+ Int(bitPattern: rank))]
+            let raw = _planes[_slot(ofRank: Int(bitPattern: rank))]
             return Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: raw)))
         }
         set {
             guard Int(bitPattern: rank) < Int(bitPattern: capacity) else { return }
-            _planes[Self.word(Int(bitPattern: capacity) &* 2 &+ Int(bitPattern: rank))] = Int(bitPattern: newValue)
+            _planes[_slot(ofRank: Int(bitPattern: rank))] = Int(bitPattern: newValue)
         }
+    }
+
+    @inlinable
+    package func _slot(ofRank rank: Int) -> Index<Int> {
+        let buckets = Int(bitPattern: capacity)
+        return Self.word(buckets &* 2 &+ ((rank &+ _bias) & (buckets &- 1)))
     }
 }
 
@@ -309,6 +322,7 @@ extension Hash.Table where Element: ~Copyable {
         _seed = newSeed
         _capacity = newCapacity
         _planes = newPlanes
+        _bias = 0
     }
 }
 
@@ -489,7 +503,8 @@ extension Hash.Table where Element: ~Copyable {
             count: _count,
             seed: _seed,
             capacity: _capacity,
-            planes: _planes.clone()
+            planes: _planes.clone(),
+            bias: _bias
         )
     }
 }
@@ -610,6 +625,7 @@ extension Hash.Table where Element: ~Copyable {
         let capacity = Self.capacity(for: .zero)
         _capacity = capacity
         _planes = Self.makePlanes(capacity: capacity)
+        _bias = 0
     }
 
     @inlinable
@@ -637,25 +653,41 @@ extension Hash.Table where Element: ~Copyable {
         let to = Int(bitPattern: destination)
         guard from != to else { return }
         let buckets = Int(bitPattern: capacity)
+        let members = Int(bitPattern: _count)
         precondition(from < buckets && to < buckets, "hash table: rank out of range")
+        let lower = Swift::min(from, to)
+        let upper = Swift::max(from, to)
+        let shiftsOutside = upper < members && upper &- lower > members / 2
+        let old = _bias
+        let new = shiftsOutside ? old &+ (from < to ? 1 : -1) : old
         var planes = _planes.mutableSpan()
         planes.withUnsafeMutableBufferPointer { words in
             let positions = unsafe words.baseAddress.unsafelyUnwrapped + buckets
             let base = unsafe positions + buckets
-            let moved = unsafe base[from]
-            if from < to {
-                unsafe (base + from).moveInitialize(from: base + from + 1, count: to - from)
+            let mask = buckets &- 1
+            let moved = unsafe base[(from &+ old) & mask]
+            func carry(_ other: Int, to rank: Int) {
+                let bucket = unsafe base[(other &+ new) & mask]
+                unsafe base[(rank &+ new) & mask] = bucket
+                unsafe positions[bucket] = rank &+ new
+            }
+            if shiftsOutside {
+                if from < to {
+                    for rank in stride(from: from &- 1, through: 0, by: -1) { carry(rank &- 1, to: rank) }
+                    for rank in stride(from: members &- 1, to: to, by: -1) { carry(rank &- 1, to: rank) }
+                } else {
+                    for rank in 0..<to { carry(rank &+ 1, to: rank) }
+                    for rank in stride(from: from &+ 1, to: members, by: 1) { carry(rank &+ 1, to: rank) }
+                }
+            } else if from < to {
+                for rank in from..<to { carry(rank &+ 1, to: rank) }
             } else {
-                unsafe (base + to + 1).moveInitialize(from: base + to, count: from - to)
+                for rank in stride(from: from, to: to, by: -1) { carry(rank &- 1, to: rank) }
             }
-            unsafe base[to] = moved
-            var rank = Swift::min(from, to)
-            let last = Swift::max(from, to)
-            while rank <= last {
-                unsafe positions[base[rank]] = rank
-                rank &+= 1
-            }
+            unsafe base[(to &+ new) & mask] = moved
+            unsafe positions[moved] = to &+ new
         }
+        _bias = new
     }
 
     @inlinable
