@@ -29,7 +29,7 @@ extension __BufferShared where Element: ~Copyable, B: ~Copyable {
         >,
         Element: Swift::Hashable & SendableMetatype
     {
-        self.init(box: Ownership.Box(column, drain: { _ in }))
+        self.init(box: Ownership.Box(column, strategy: _SharedIndexed<Resource, Element>.self))
     }
 }
 
@@ -48,12 +48,26 @@ extension __BufferShared where Element: Copyable, B: ~Copyable {
         >,
         Element: Swift::Hashable & SendableMetatype
     {
-        self.init(
-            box: Ownership.Box(
-                column,
-                drain: { _ in },
-                clone: { $0.clone() }
-            )
-        )
+        self.init(box: Ownership.Box(column, strategy: _SharedIndexed<Resource, Element>.self))
+    }
+}
+
+@usableFromInline
+internal enum _SharedIndexed<Resource: Memory.Growable & SendableMetatype & ~Copyable, Element: Swift::Hashable & SendableMetatype & ~Copyable> {}
+
+extension _SharedIndexed: Ownership.Drain where Resource: ~Copyable, Element: ~Copyable {
+
+    @usableFromInline
+    internal typealias Value = Hash.Indexed<Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<Element>>.Linear>
+
+    @usableFromInline
+    internal static func drain(_ value: inout Value) {}
+}
+
+extension _SharedIndexed: Ownership.Clone where Resource: ~Copyable {
+
+    @usableFromInline
+    internal static func clone(_ value: borrowing Value) -> Value {
+        value.clone()
     }
 }
