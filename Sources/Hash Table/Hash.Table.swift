@@ -1,7 +1,6 @@
 import Affine
 public import Buffer
 public import Buffer_Linear
-public import Buffer_Slots
 public import Cardinal
 public import Cyclic
 public import Index
@@ -12,7 +11,7 @@ import Ownership
 public import Property
 public import Standard_Library_Extensions_Span
 public import Storage
-public import Store
+import Store
 public import Tagged
 
 extension Hash {
@@ -28,53 +27,31 @@ extension Hash {
         package var _seed: Int
 
         @usableFromInline
-        package var _buffer:
-            Buffer<
-                Store.Split<
-                    Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
-                    Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
-                >
-            >.Slots
+        package var _capacity: Tagged<Bucket, Cardinal>
 
         @usableFromInline
-        package var _rankToBucket: Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
+        package var _planes: Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
 
         @inlinable
         public init(minimumCapacity: Tagged<Element, Cardinal> = .zero) {
             let hashCapacity = Self.capacity(for: minimumCapacity)
             _count = .zero
             _seed = Self.seed()
-            var buffer = Buffer<
-                Store.Split<
-                    Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
-                    Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
-                >
-            >.Slots(
-                capacity: hashCapacity.retag(Int.self),
-                metadataInitial: Self.empty
-            )
-            buffer.fill(payload: 0)
-            _buffer = buffer
-            _rankToBucket = Self.makeRankPlane(capacity: hashCapacity)
+            _capacity = hashCapacity
+            _planes = Self.makePlanes(capacity: hashCapacity)
         }
 
         @inlinable
         package init(
             count: Tagged<Element, Cardinal>,
             seed: Int,
-            buffer:
-                consuming Buffer<
-                    Store.Split<
-                        Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
-                        Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
-                    >
-                >.Slots,
-            rankToBucket: consuming Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
+            capacity: Tagged<Bucket, Cardinal>,
+            planes: consuming Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear
         ) {
             _count = count
             _seed = seed
-            _buffer = buffer
-            _rankToBucket = rankToBucket
+            _capacity = capacity
+            _planes = planes
         }
     }
 }
@@ -82,18 +59,22 @@ extension Hash {
 extension Hash.Table where Element: ~Copyable {
 
     @inlinable
-    static func makeRankPlane(
+    static func makePlanes(
         capacity: Tagged<Bucket, Cardinal>
     ) -> Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear {
-        var plane = Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear(
-            minimumCapacity: capacity.retag(Int.self)
-        )
+        let words = Tagged<Int, Cardinal>(UInt(bitPattern: Int(bitPattern: capacity) &* 3))
+        var planes = Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear(minimumCapacity: words)
 
-        plane.append(addingCapacity: capacity.retag(Int.self)) {
+        planes.append(addingCapacity: words) {
             (span: inout Span<Int>.Output) in
-            span.append(repeating: 0, count: span.freeCapacity)
+            span.append(repeating: 0, count: Int(bitPattern: words))
         }
-        return plane
+        return planes
+    }
+
+    @inlinable
+    static func word(_ offset: Int) -> Index<Int> {
+        Index<Int>(_unchecked: Ordinal(UInt(bitPattern: offset)))
     }
 
     @inlinable
@@ -129,7 +110,7 @@ extension Hash.Table where Element: ~Copyable {
     }
 }
 
-// SAFETY: a table is noncopyable and the only owner of its two planes, which hold hashes and positions as `Int` and no
+// SAFETY: a table is noncopyable and the only owner of its planes, which hold hashes and positions as `Int` and no
 // element, so whoever holds it has them alone; nothing outside it points into them.
 extension Hash.Table: @unchecked Sendable where Element: Sendable {}
 
@@ -137,30 +118,31 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     package subscript(hash bucket: Bucket.Position) -> Int {
-        get { _buffer[metadata: bucket.retag(Int.self)] }
-        set { _buffer[metadata: bucket.retag(Int.self)] = newValue }
+        get { _planes[Self.word(Int(bitPattern: bucket))] }
+        set { _planes[Self.word(Int(bitPattern: bucket))] = newValue }
     }
 
     @inlinable
     package subscript(position bucket: Bucket.Position) -> Index<Element> {
         get {
-            let raw = _buffer[payload: bucket.retag(Int.self)]
+            let raw = _planes[Self.word(Int(bitPattern: capacity) &+ Int(bitPattern: bucket))]
             return Index<Element>(_unchecked: Ordinal(UInt(bitPattern: raw)))
         }
         set {
-            _buffer[payload: bucket.retag(Int.self)] = Int(bitPattern: newValue)
+            _planes[Self.word(Int(bitPattern: capacity) &+ Int(bitPattern: bucket))] = Int(bitPattern: newValue)
         }
     }
 
     @inlinable
     package subscript(bucketOfRank rank: Index<Element>) -> Bucket.Position {
         get {
-            let raw = _rankToBucket[rank.retag(Int.self)]
+            precondition(Int(bitPattern: rank) < Int(bitPattern: capacity), "hash table: rank out of range")
+            let raw = _planes[Self.word(Int(bitPattern: capacity) &* 2 &+ Int(bitPattern: rank))]
             return Bucket.Position(_unchecked: Ordinal(UInt(bitPattern: raw)))
         }
         set {
-            guard Int(bitPattern: rank) < Int(bitPattern: _rankToBucket.count) else { return }
-            _rankToBucket[rank.retag(Int.self)] = Int(bitPattern: newValue)
+            guard Int(bitPattern: rank) < Int(bitPattern: capacity) else { return }
+            _planes[Self.word(Int(bitPattern: capacity) &* 2 &+ Int(bitPattern: rank))] = Int(bitPattern: newValue)
         }
     }
 }
@@ -288,17 +270,7 @@ extension Hash.Table where Element: ~Copyable {
         let newCapacity = Tagged<Bucket, Cardinal>(
             UInt(bitPattern: Swift::max(8, Int(bitPattern: oldCapacity) &* 2))
         )
-        var newBuffer = Buffer<
-            Store.Split<
-                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
-                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
-            >
-        >.Slots(
-            capacity: newCapacity.retag(Int.self),
-            metadataInitial: Self.empty
-        )
-        newBuffer.fill(payload: 0)
-        var newPlane = Self.makeRankPlane(capacity: newCapacity)
+        var newPlanes = Self.makePlanes(capacity: newCapacity)
 
         let oldCapacityRaw = Int(bitPattern: oldCapacity)
         let newCapacityRaw = Int(bitPattern: newCapacity)
@@ -312,7 +284,7 @@ extension Hash.Table where Element: ~Copyable {
                 var targetBucket = Self.bucket(for: hash, seed: newSeed, capacity: newCapacity)
 
                 var probes = 0
-                while newBuffer[metadata: targetBucket.retag(Int.self)] != Self.empty
+                while newPlanes[Self.word(Int(bitPattern: targetBucket))] != Self.empty
                     && probes < newCapacityRaw
                 {
                     targetBucket = Cyclic.Group.successor(
@@ -322,12 +294,12 @@ extension Hash.Table where Element: ~Copyable {
                     probes &+= 1
                 }
 
-                newBuffer[metadata: targetBucket.retag(Int.self)] = hash
+                newPlanes[Self.word(Int(bitPattern: targetBucket))] = hash
                 let rankRaw = Int(bitPattern: position)
-                newBuffer[payload: targetBucket.retag(Int.self)] = rankRaw
+                newPlanes[Self.word(newCapacityRaw &+ Int(bitPattern: targetBucket))] = rankRaw
 
-                if rankRaw < Int(bitPattern: newPlane.count) {
-                    newPlane[Index<Int>(_unchecked: Ordinal(UInt(bitPattern: rankRaw)))] = Int(bitPattern: targetBucket)
+                if rankRaw < newCapacityRaw {
+                    newPlanes[Self.word(newCapacityRaw &* 2 &+ rankRaw)] = Int(bitPattern: targetBucket)
                 }
                 remaining &-= 1
             }
@@ -335,8 +307,8 @@ extension Hash.Table where Element: ~Copyable {
         }
 
         _seed = newSeed
-        _buffer = newBuffer
-        _rankToBucket = newPlane
+        _capacity = newCapacity
+        _planes = newPlanes
     }
 }
 
@@ -356,8 +328,8 @@ extension Hash.Table where Element: ~Copyable {
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
 
-        return unsafe _buffer.withUnsafePointer {
-            (hashes: UnsafePointer<Int>) -> Index<Element>? in
+        return _planes.span.withUnsafeBufferPointer {
+            (hashes: UnsafeBufferPointer<Int>) -> Index<Element>? in
             while probes < capacity {
 
                 let storedHash = unsafe hashes[bucket]
@@ -397,8 +369,8 @@ extension Hash.Table where Element: ~Copyable {
         let mask = capacity &- 1
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
-        return unsafe _buffer.withUnsafePointer {
-            (hashes: UnsafePointer<Int>) -> Index<Element>? in
+        return _planes.span.withUnsafeBufferPointer {
+            (hashes: UnsafeBufferPointer<Int>) -> Index<Element>? in
             while probes < capacity {
 
                 let storedHash = unsafe hashes[bucket]
@@ -437,7 +409,7 @@ extension Hash.Table where Element: ~Copyable {
         let mask = capacity &- 1
         var bucket = Int(bitPattern: Self.bucket(for: hash, seed: _seed, capacity: capacityCount))
         var probes = 0
-        return unsafe _buffer.withUnsafePointer { (hashes: UnsafePointer<Int>) -> Bucket.Position? in
+        return _planes.span.withUnsafeBufferPointer { (hashes: UnsafeBufferPointer<Int>) -> Bucket.Position? in
             while probes < capacity {
 
                 let storedHash = unsafe hashes[bucket]
@@ -500,7 +472,7 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     public var capacity: Tagged<Bucket, Cardinal> {
-        _buffer.capacity.retag(Bucket.self)
+        _capacity
     }
 
     @inlinable
@@ -516,8 +488,8 @@ extension Hash.Table where Element: ~Copyable {
         Self(
             count: _count,
             seed: _seed,
-            buffer: _buffer.clone(),
-            rankToBucket: _rankToBucket.clone()
+            capacity: _capacity,
+            planes: _planes.clone()
         )
     }
 }
@@ -629,23 +601,15 @@ extension Hash.Table where Element: ~Copyable {
     public mutating func removeAll(capacity retention: Buffer.Retention = .released) {
         _count = .zero
         guard retention == .released else {
-            _buffer.fill(metadata: Self.empty)
-            _buffer.fill(payload: 0)
+            var planes = _planes.mutableSpan()
+            planes.withUnsafeMutableBufferPointer { words in
+                unsafe words.update(repeating: Self.empty)
+            }
             return
         }
         let capacity = Self.capacity(for: .zero)
-        var buffer = Buffer<
-            Store.Split<
-                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>,
-                Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>
-            >
-        >.Slots(
-            capacity: capacity.retag(Int.self),
-            metadataInitial: Self.empty
-        )
-        buffer.fill(payload: 0)
-        _buffer = buffer
-        _rankToBucket = Self.makeRankPlane(capacity: capacity)
+        _capacity = capacity
+        _planes = Self.makePlanes(capacity: capacity)
     }
 
     @inlinable
@@ -672,10 +636,12 @@ extension Hash.Table where Element: ~Copyable {
         let from = Int(bitPattern: source)
         let to = Int(bitPattern: destination)
         guard from != to else { return }
-        var plane = _rankToBucket.mutableSpan()
-        plane.withUnsafeMutableBufferPointer { ranks in
-            precondition(from < ranks.count && to < ranks.count, "hash table: rank out of range")
-            let base = unsafe ranks.baseAddress.unsafelyUnwrapped
+        let buckets = Int(bitPattern: capacity)
+        precondition(from < buckets && to < buckets, "hash table: rank out of range")
+        var planes = _planes.mutableSpan()
+        planes.withUnsafeMutableBufferPointer { words in
+            let positions = unsafe words.baseAddress.unsafelyUnwrapped + buckets
+            let base = unsafe positions + buckets
             let moved = unsafe base[from]
             if from < to {
                 unsafe (base + from).moveInitialize(from: base + from + 1, count: to - from)
@@ -683,13 +649,11 @@ extension Hash.Table where Element: ~Copyable {
                 unsafe (base + to + 1).moveInitialize(from: base + to, count: from - to)
             }
             unsafe base[to] = moved
-            unsafe _buffer.payloads { (positions: UnsafeMutablePointer<Int>) in
-                var rank = Swift::min(from, to)
-                let last = Swift::max(from, to)
-                while rank <= last {
-                    unsafe positions[base[rank]] = rank
-                    rank &+= 1
-                }
+            var rank = Swift::min(from, to)
+            let last = Swift::max(from, to)
+            while rank <= last {
+                unsafe positions[base[rank]] = rank
+                rank &+= 1
             }
         }
     }

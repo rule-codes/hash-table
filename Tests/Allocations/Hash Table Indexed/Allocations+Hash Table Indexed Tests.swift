@@ -25,7 +25,7 @@
 
         @Test
         func `Indexed init by hand`() {
-            Self.record("__HashIndexed.init(minimumCapacity:)", expected: 4) {
+            Self.record("__HashIndexed.init(minimumCapacity:)", expected: 2) {
                 let made = Indexed(minimumCapacity: 4)
                 Benchmark.consume(made.count)
             }
@@ -233,7 +233,7 @@
 
         @Test
         func `Indexed remove all by hand`() {
-            Self.record("__HashIndexed.removeAll()", expected: 4) {
+            Self.record("__HashIndexed.removeAll()", expected: 2) {
                 var made = Indexed(minimumCapacity: 4)
                 _ = made.insert(1)
                 made.removeAll()
@@ -243,7 +243,7 @@
 
         @Test
         func `Indexed remove all capacity by hand`() {
-            Self.record("__HashIndexed.removeAll(capacity:)", expected: 4) {
+            Self.record("__HashIndexed.removeAll(capacity:)", expected: 2) {
                 var made = Indexed(minimumCapacity: 4)
                 _ = made.insert(1)
                 made.removeAll(capacity: .kept)
@@ -253,7 +253,7 @@
 
         @Test
         func `Indexed clone by hand`() {
-            Self.record("__HashIndexed.clone()", expected: 4) {
+            Self.record("__HashIndexed.clone()", expected: 2) {
                 let made = Self.set.clone()
                 Benchmark.consume(made.count)
             }
@@ -263,7 +263,7 @@
         func `Indexed shared init by hand`() {
             Self.record(
                 "__BufferShared.init(_: Hash.Indexed<Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<Element>>.Linear>)",
-                expected: 5
+                expected: 3
             ) {
                 let made = Buffer<Indexed>.Shared(Indexed(minimumCapacity: 4))
                 Benchmark.consume(made.count)
