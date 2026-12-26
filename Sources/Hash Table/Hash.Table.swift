@@ -668,6 +668,33 @@ extension Hash.Table where Element: ~Copyable {
     }
 
     @inlinable
+    package mutating func rotate(rank source: Index<Element>, to destination: Index<Element>) {
+        let from = Int(bitPattern: source)
+        let to = Int(bitPattern: destination)
+        guard from != to else { return }
+        var plane = _rankToBucket.mutableSpan()
+        plane.withUnsafeMutableBufferPointer { ranks in
+            precondition(from < ranks.count && to < ranks.count, "hash table: rank out of range")
+            let base = unsafe ranks.baseAddress.unsafelyUnwrapped
+            let moved = unsafe base[from]
+            if from < to {
+                unsafe (base + from).moveInitialize(from: base + from + 1, count: to - from)
+            } else {
+                unsafe (base + to + 1).moveInitialize(from: base + to, count: from - to)
+            }
+            unsafe base[to] = moved
+            unsafe _buffer.payloads { (positions: UnsafeMutablePointer<Int>) in
+                var rank = Swift::min(from, to)
+                let last = Swift::max(from, to)
+                while rank <= last {
+                    unsafe positions[base[rank]] = rank
+                    rank &+= 1
+                }
+            }
+        }
+    }
+
+    @inlinable
     package mutating func place(_ rank: Index<Element>, in bucket: Bucket.Position) {
         self[position: bucket] = rank
         self[bucketOfRank: rank] = bucket

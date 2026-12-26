@@ -174,20 +174,18 @@ extension __HashIndexed where Dense: ~Copyable {
         exchange(Int(bitPattern: i), Int(bitPattern: j))
     }
 
+    @_disfavoredOverload
     @inlinable
     public mutating func move(at source: Index<Dense.Element>, to destination: Index<Dense.Element>) {
         precondition(holds(source) && holds(destination))
+        indices.rotate(rank: source, to: destination)
         let end = Int(bitPattern: destination)
         var current = Int(bitPattern: source)
         let step = current < end ? 1 : -1
-        let bucket = indices[bucketOfRank: source]
         while current != end {
-            let next = Self.rank(current &+ step)
-            elements.swapAt(Self.rank(current), next)
-            indices.place(Self.rank(current), in: indices[bucketOfRank: next])
+            elements.swapAt(Self.rank(current), Self.rank(current &+ step))
             current &+= step
         }
-        indices.place(destination, in: bucket)
     }
 
     @inlinable
@@ -269,6 +267,7 @@ extension __HashIndexed where Dense: ~Copyable {
         return element
     }
 
+    @_disfavoredOverload
     @inlinable
     @discardableResult
     public mutating func remove(at position: Index<Dense.Element>) -> Dense.Element {

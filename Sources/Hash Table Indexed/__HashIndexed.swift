@@ -56,6 +56,28 @@ extension __HashIndexed where Dense: ~Copyable {
     }
 
     @inlinable
+    public mutating func move<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        at source: Index<E>,
+        to destination: Index<E>
+    )
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        precondition(holds(source) && holds(destination))
+        guard source != destination else { return }
+        indices.rotate(rank: source, to: destination)
+        let element = elements.remove(at: source)
+        elements.insert(element, at: destination)
+    }
+
+    @inlinable
+    @discardableResult
+    public mutating func remove<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(at position: Index<E>) -> E
+    where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        let last = Self.rank(Int(bitPattern: indices.count) &- 1)
+        move(at: position, to: last)
+        return move(at: last)
+    }
+
+    @inlinable
     public mutating func remove<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(_ element: borrowing E) -> E?
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         guard let position = position(of: element) else { return nil }
