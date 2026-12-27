@@ -194,7 +194,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: currentBucket] = hash
                 self[position: currentBucket] = position
                 self[bucketOfRank: position] = currentBucket
-                _count += .one
+                _count = _count.add.saturating(.one)
                 return true
             }
 
@@ -236,7 +236,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: currentBucket] = hash
                 self[position: currentBucket] = position
                 self[bucketOfRank: position] = currentBucket
-                _count += .one
+                _count = _count.add.saturating(.one)
                 return true
             }
 
@@ -276,7 +276,7 @@ extension Hash.Table where Element: ~Copyable {
                 self[hash: currentBucket] = hash
                 self[position: currentBucket] = position
                 self[bucketOfRank: position] = currentBucket
-                _count += .one
+                _count = _count.add.saturating(.one)
                 return
             }
 
