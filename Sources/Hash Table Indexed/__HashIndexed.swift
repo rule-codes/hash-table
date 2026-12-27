@@ -64,8 +64,9 @@ extension __HashIndexed where Dense: ~Copyable {
         precondition(holds(source) && holds(destination))
         guard source != destination else { return }
         indices.rotate(rank: source, to: destination)
-        let element = elements.remove(at: source)
-        elements.insert(element, at: destination)
+        if let element = elements.remove(at: source) {
+            _ = elements.insert(element, at: destination)
+        }
     }
 
     @inlinable
