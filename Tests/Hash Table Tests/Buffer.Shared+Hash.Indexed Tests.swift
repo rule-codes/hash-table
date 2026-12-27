@@ -62,7 +62,26 @@ private func column(
     return column
 }
 
+private func generic<E: Hashable & SendableMetatype & ~Copyable>(columnOf _: E.Type) -> Buffer<Column<E>>.Shared {
+    .init(Column<E>(minimumCapacity: .zero))
+}
+
 enum `Shared+Hash.Indexed Tests` {}
+
+extension `Shared+Hash.Indexed Tests` {
+    @Suite
+    struct `A shared hash indexed column made for elements that need not be copyable` {
+
+        @Test
+        func `is copied on a write where the elements are copyable`() {
+            let kept = generic(columnOf: Int.self)
+            var written = kept
+            written.modify { _ = $0.insert(1) }
+            #expect(kept.count == 0)
+            #expect(written.count == 1)
+        }
+    }
+}
 
 extension `Shared+Hash.Indexed Tests` {
     @Suite
