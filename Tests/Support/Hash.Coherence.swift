@@ -1,10 +1,9 @@
-public import Buffer
-public import Buffer_Linear
+public import Buffer_Test_Support
 internal import Cardinal
 public import Hash_Table
 public import Hash_Table_Indexed
-import Index
-public import Memory
+import Index_Test_Support
+import Memory_Test_Support
 internal import Ordinal
 internal import Ownership
 public import Storage

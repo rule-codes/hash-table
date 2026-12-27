@@ -116,6 +116,14 @@ let package = Package(
             dependencies: [
                 .target(name: "Hash Table"),
                 .target(name: "Hash Table Indexed"),
+                .product(name: "Buffer Test Support", package: "buffer"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Index Test Support", package: "index"),
+                .product(name: "Memory Test Support", package: "memory"),
+                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Ownership", package: "ownership"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Tagged", package: "tagged"),
             ],
             path: "Tests/Support"
         ),
