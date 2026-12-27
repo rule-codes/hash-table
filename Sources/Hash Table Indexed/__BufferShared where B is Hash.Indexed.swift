@@ -29,7 +29,7 @@ extension __BufferShared where Element: ~Copyable, B: ~Copyable {
         >,
         Element: Swift::Hashable & SendableMetatype
     {
-        self.init(box: Ownership.Box(column, strategy: _SharedIndexed<Resource, Element>.self))
+        self.init(box: Ownership.Box(unchecked: column, strategy: _SharedIndexed<Resource, Element>.self))
     }
 }
 
