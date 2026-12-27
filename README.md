@@ -33,8 +33,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Hash.Table` (struct)
 - `Hash.Table.Bucket` (struct)
-- `Hash.Table.Bucket.Ops` (enum)
-- `Hash.Table.Bucket.Ops.View` (typealias)
 - `Hash.Table.Bucket.Position` (typealias)
 - `Hash.Table.Position` (typealias)
 - `Hash.Table.Protocol` (typealias)

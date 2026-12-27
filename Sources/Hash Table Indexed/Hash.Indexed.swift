@@ -1,4 +1,3 @@
-public import Buffer
 public import Cardinal
 public import Hash_Table
 public import Index
@@ -25,28 +24,6 @@ where Dense.Element: Swift::Hashable {
     package var indices: Hash.Table<Dense.Element>
 
     @inlinable
-    public init(elements: consuming Dense, count: Tagged<Dense.Element, Cardinal>) {
-        precondition(count.underlying.rawValue <= elements.capacity.underlying.rawValue)
-        var indices = Hash.Table<Dense.Element>(minimumCapacity: elements.capacity)
-        var raw: UInt = 0
-        while raw < count.underlying.rawValue {
-            let slot = Index<Dense.Element>(_unchecked: Ordinal(raw))
-            let hashValue = Hash.Value(_unchecked: elements[slot].hashValue)
-            let duplicate = indices.position(forHash: hashValue, context: slot) { position, member in
-                elements[position] == elements[member]
-            }
-            precondition(duplicate == nil)
-            indices.insert(_unchecked: (), position: slot, hashValue: hashValue)
-            raw &+= 1
-        }
-        self.elements = elements
-        self.indices = indices
-    }
-}
-
-extension __HashIndexed where Dense: ~Copyable {
-
-    @inlinable
     package init(elements: consuming Dense, indices: consuming Hash.Table<Dense.Element>) {
         self.elements = elements
         self.indices = indices
@@ -65,23 +42,14 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
     @inlinable
     public subscript(slot: Index<Dense.Element>) -> Dense.Element {
         _read {
+            precondition(holds(slot))
             yield elements[slot]
         }
         _modify {
-            let oldHash = Hash.Value(_unchecked: elements[slot].hashValue)
+            precondition(holds(slot))
+            let former = Hash.Value(_unchecked: elements[slot].hashValue)
+            defer { reindex(slot, from: former) }
             yield &elements[slot]
-            let newHash = Hash.Value(_unchecked: elements[slot].hashValue)
-            let duplicate = indices.position(forHash: newHash, context: slot) { position, written in
-                position != written
-                    && elements[position] == elements[written]
-            }
-            precondition(duplicate == nil)
-            if oldHash != newHash {
-                indices.remove(hashValue: oldHash, context: slot) { position, mutated in
-                    position == mutated
-                }
-                indices.insert(_unchecked: (), position: slot, hashValue: newHash)
-            }
         }
     }
 
@@ -98,17 +66,15 @@ extension __HashIndexed: Store.`Protocol` where Dense: ~Copyable {
 
     @inlinable
     public mutating func move(at slot: Index<Dense.Element>) -> Dense.Element {
-        let last = Index<Dense.Element>(
-            _unchecked: Ordinal(UInt(bitPattern: Int(bitPattern: indices.count) &- 1))
-        )
-        precondition(slot == last)
+        precondition(holds(slot) && slot == Self.rank(Int(bitPattern: indices.count) &- 1))
         indices.remove(rank: slot)
         return elements.move(at: slot)
     }
 
     @inlinable
     public mutating func swapAt(_ i: Index<Dense.Element>, _ j: Index<Dense.Element>) {
-        swap(at: i, with: j)
+        precondition(holds(i) && holds(j))
+        exchange(Int(bitPattern: i), Int(bitPattern: j))
     }
 }
 
@@ -122,27 +88,23 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public func position(of element: borrowing Dense.Element) -> Index<Dense.Element>? {
-        indices.position(forHash: Hash.Value(_unchecked: element.hashValue), context: element) { position, candidate in
-            elements[position] == candidate
+        position(matching: Hash.Value(_unchecked: element.hashValue), context: element) { $0 == $1 }
+    }
+
+    @inlinable
+    public func position<Context: ~Copyable>(
+        matching hashValue: Hash.Value,
+        context: borrowing Context,
+        equals: (borrowing Dense.Element, borrowing Context) -> Bool
+    ) -> Index<Dense.Element>? {
+        indices.position(forHash: hashValue, context: context) { position, context in
+            equals(elements[position], context)
         }
     }
 
     @inlinable
     public func contains(_ element: borrowing Dense.Element) -> Bool {
-        if case .some = position(of: element) {
-            return true
-        }
-        return false
-    }
-
-    @inlinable
-    public mutating func removeAll() {
-        var remaining = Int(bitPattern: indices.count)
-        while remaining > 0 {
-            remaining &-= 1
-            _ = elements.move(at: Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: remaining))))
-        }
-        indices.removeAll(capacity: .kept)
+        position(of: element) != nil
     }
 }
 
@@ -160,32 +122,44 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     package mutating func exchange(_ first: Int, _ second: Int) {
+        guard first != second else { return }
         elements.swapAt(Self.rank(first), Self.rank(second))
         indices.swap(rank: Self.rank(first), with: Self.rank(second))
+    }
+
+    @inlinable
+    package func repeats(_ slot: Index<Dense.Element>, hashValue: Hash.Value) -> Bool {
+        indices.contains(forHash: hashValue, context: slot) { position, slot in
+            position != slot && elements[position] == elements[slot]
+        }
+    }
+
+    @inlinable
+    package mutating func reindex(_ slot: Index<Dense.Element>, from former: Hash.Value) {
+        let current = Hash.Value(_unchecked: elements[slot].hashValue)
+        precondition(!repeats(slot, hashValue: current))
+        guard current != former else { return }
+        indices.remove(rank: slot)
+        indices.insert(_unchecked: (), position: slot, hashValue: current)
+    }
+
+    @inlinable
+    package mutating func truncate(to pivot: Int) {
+        var current = Int(bitPattern: indices.count)
+        while current > pivot {
+            current &-= 1
+            _ = move(at: Self.rank(current))
+        }
     }
 }
 
 extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
-    public mutating func swap(at i: Index<Dense.Element>, with j: Index<Dense.Element>) {
-        precondition(holds(i) && holds(j))
-        guard i != j else { return }
+    public mutating func swap(at i: Index<Dense.Element>, with j: Index<Dense.Element>) -> Bool {
+        guard holds(i), holds(j) else { return false }
         exchange(Int(bitPattern: i), Int(bitPattern: j))
-    }
-
-    @_disfavoredOverload
-    @inlinable
-    public mutating func move(at source: Index<Dense.Element>, to destination: Index<Dense.Element>) {
-        precondition(holds(source) && holds(destination))
-        indices.rotate(rank: source, to: destination)
-        let end = Int(bitPattern: destination)
-        var current = Int(bitPattern: source)
-        let step = current < end ? 1 : -1
-        while current != end {
-            elements.swapAt(Self.rank(current), Self.rank(current &+ step))
-            current &+= step
-        }
+        return true
     }
 
     @inlinable
@@ -201,11 +175,10 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public mutating func shuffle(using generator: inout some RandomNumberGenerator) {
-        let end = Int(bitPattern: indices.count)
+        let last = Int(bitPattern: indices.count) &- 1
         var current = 0
-        while current &+ 1 < end {
-            let drawn = Int.random(in: current..<end, using: &generator)
-            if drawn != current { exchange(current, drawn) }
+        while current < last {
+            exchange(current, Int.random(in: current...last, using: &generator))
             current &+= 1
         }
     }
@@ -237,7 +210,7 @@ extension __HashIndexed where Dense: ~Copyable {
         var current = 0
         while current < end {
             if !belongsInSecondPartition(elements[Self.rank(current)]) {
-                if pivot != current { exchange(pivot, current) }
+                exchange(pivot, current)
                 pivot &+= 1
             }
             current &+= 1
@@ -261,42 +234,27 @@ extension __HashIndexed where Dense: ~Copyable {
     public mutating func replace(
         at position: Index<Dense.Element>,
         with element: consuming Dense.Element
-    ) -> Dense.Element {
-        precondition(holds(position) && elements[position] == element)
+    ) -> Dense.Element? {
+        guard holds(position), elements[position] == element else { return nil }
         Swift::swap(&elements[position], &element)
         return element
     }
 
-    @_disfavoredOverload
     @inlinable
-    @discardableResult
-    public mutating func remove(at position: Index<Dense.Element>) -> Dense.Element {
-        let last = Self.rank(Int(bitPattern: indices.count) &- 1)
-        move(at: position, to: last)
-        return move(at: last)
-    }
-
-    @inlinable
-    public mutating func remove(in bounds: Swift::Range<Index<Dense.Element>>) {
+    public mutating func remove(in bounds: Swift::Range<Index<Dense.Element>>) -> Bool {
         let end = Int(bitPattern: indices.count)
         var pivot = Int(bitPattern: bounds.lowerBound)
-        var current = Int(bitPattern: bounds.upperBound)
-        precondition(current <= end)
-        guard pivot != current else { return }
-        while current < end {
+        guard bounds.upperBound <= indices.count.map(Ordinal.init) else { return false }
+        for current in stride(from: Int(bitPattern: bounds.upperBound), to: end, by: 1) {
             exchange(pivot, current)
             pivot &+= 1
-            current &+= 1
         }
-        while current > pivot {
-            current &-= 1
-            _ = move(at: Self.rank(current))
-        }
+        truncate(to: pivot)
+        return true
     }
 
     @inlinable
     public mutating func removeAll(where shouldBeRemoved: (borrowing Dense.Element) -> Bool) {
-        let pivot = partition(by: shouldBeRemoved)
-        remove(in: pivot..<indices.count.map(Ordinal.init))
+        truncate(to: Int(bitPattern: partition(by: shouldBeRemoved)))
     }
 }

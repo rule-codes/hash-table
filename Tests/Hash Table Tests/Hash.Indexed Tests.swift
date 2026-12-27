@@ -129,7 +129,7 @@ extension Stream {
 
         case .removeRange:
             let bounds = min(first, place)..<min(max(first, place), min(first, place) + 6)
-            column.remove(in: slot(bounds.lowerBound)..<slot(bounds.upperBound))
+            guard column.remove(in: slot(bounds.lowerBound)..<slot(bounds.upperBound)) else { return false }
             model.removeSubrange(bounds)
 
         case .removeWhere:
@@ -139,12 +139,12 @@ extension Stream {
 
         case .swap:
             guard !model.isEmpty else { return true }
-            column.swap(at: slot(first), with: slot(second))
+            guard column.swap(at: slot(first), with: slot(second)) else { return false }
             model.swapAt(first, second)
 
         case .move:
             guard !model.isEmpty else { return true }
-            column.move(at: slot(first), to: slot(second))
+            guard column.move(at: slot(first), to: slot(second)) else { return false }
             model.insert(model.remove(at: first), at: second)
 
         case .sort:
@@ -177,7 +177,7 @@ extension Stream {
             guard !model.isEmpty else { return true }
             let old = model[first]
             model[first].note += 1
-            return column.replace(at: slot(first), with: model[first]).note == old.note
+            return column.replace(at: slot(first), with: model[first])?.note == old.note
         }
         return true
     }
@@ -227,13 +227,35 @@ struct `Hash.Indexed Tests` {
     @Test
     func `the span holds the keys in their positions`() {
         var held = column(of: 0..<10)
-        held.swap(at: slot(0), with: slot(9))
+        let swapped = held.swap(at: slot(0), with: slot(9))
+        #expect(swapped)
         let ids = held.withSpan { span in
             var ids: [Int] = []
             for index in span.indices { ids.append(span[index].id) }
             return ids
         }
         #expect(ids == [9, 1, 2, 3, 4, 5, 6, 7, 8, 0])
+    }
+
+    @Test
+    func `the column's own span shows the same members`() {
+        let held = column(of: 3..<6)
+        let span = held.span
+        #expect(span.count == 3)
+        #expect(span[0].id == 3)
+        #expect(span[2].id == 5)
+    }
+
+    @Test
+    func `shuffling brings three members into every one of their six orders`() {
+        var generator = Generator(random: Model.Random(seed: 3))
+        var orders: Swift::Set<[Int]> = []
+        for _ in 0..<200 {
+            var made = column(of: 0..<3)
+            made.shuffle(using: &generator)
+            orders.insert(notes(made).map { $0[0] })
+        }
+        #expect(orders.count == 6)
     }
 
     @Test
@@ -273,7 +295,8 @@ struct `Hash.Indexed Tests` {
         }
         for first in 0..<size {
             for second in 0..<size {
-                made.move(at: slot(first), to: slot(second))
+                let moved = made.move(at: slot(first), to: slot(second))
+                #expect(moved)
                 model.insert(model.remove(at: first), at: second)
                 #expect(matches())
             }
@@ -299,10 +322,11 @@ struct `Hash.Indexed Tests` {
         made.shuffle(using: &generator)
         made.sort()
         made.reverse()
-        made.move(at: slot(3), to: slot(30))
-        made.swap(at: slot(0), with: slot(39))
+        let moved = made.move(at: slot(3), to: slot(30))
+        let swapped = made.swap(at: slot(0), with: slot(39))
         _ = made.partition { $0.id < 20 }
-        made.remove(in: slot(5)..<slot(15))
+        let removed = made.remove(in: slot(5)..<slot(15))
+        #expect(moved && swapped && removed)
         made.remove(at: slot(2))
         #expect(made.indices._seed == seed)
         #expect(Hash.Coherence.violations(made).isEmpty)
@@ -314,9 +338,9 @@ struct `Hash.Indexed Tests` {
         let edits: [(inout Column<Key>) -> Void] = [
             { $0.insert(Key(id: 99, group: 33), at: slot(4)) },
             { $0.remove(at: slot(4)) },
-            { $0.remove(in: slot(2)..<slot(6)) },
-            { $0.swap(at: slot(0), with: slot(8)) },
-            { $0.move(at: slot(0), to: slot(8)) },
+            { _ = $0.remove(in: slot(2)..<slot(6)) },
+            { _ = $0.swap(at: slot(0), with: slot(8)) },
+            { _ = $0.move(at: slot(0), to: slot(8)) },
             { $0.sort { $0 > $1 } },
             { $0.reverse() },
             { $0.replace(at: slot(1), with: Key(id: 1, group: 0, note: 5)) },
@@ -350,8 +374,9 @@ struct `Hash.Indexed Tests` {
             var generator = Generator(random: Model.Random(seed: 11))
             made.shuffle(using: &generator)
             made.sort { $0.id < $1.id }
-            made.move(at: slot(19), to: .zero)
-            made.remove(in: slot(5)..<slot(10))
+            let moved = made.move(at: slot(19), to: .zero)
+            let removed = made.remove(in: slot(5)..<slot(10))
+            #expect(moved && removed)
             made.removeAll { $0.id % 2 == 0 }
             _ = made.replace(at: .zero, with: Token(19, census))
             var ids: [Int] = []
@@ -371,42 +396,98 @@ struct `Hash.Indexed Tests` {
         made.reverse()
         made.shuffle(using: &generator)
         made.removeAll { _ in true }
-        made.remove(in: .zero..<Index<Key>.zero)
+        let removed = made.remove(in: .zero..<Index<Key>.zero)
+        #expect(removed)
         #expect(made.partition { _ in true } == .zero)
         let isEmpty = made.isEmpty
         #expect(isEmpty)
     }
 
     @Test
-    func `a replacement that is not equal is refused`() async {
-        await #expect(processExitsWith: .failure) {
-            var made = Column<Int>()
-            made.insert(1)
-            made.replace(at: .zero, with: 2)
+    func `a replacement that is not equal, or for a position past the last member, is refused`() {
+        var made = column(of: 0..<3)
+        let unequal = made.replace(at: slot(1), with: Key(id: 2, group: 2, note: 5))
+        let past = made.replace(at: slot(3), with: Key(id: 3, group: 3))
+        #expect(unequal == nil)
+        #expect(past == nil)
+        #expect(notes(made) == [[0, 0], [1, 0], [2, 0]])
+        #expect(Hash.Coherence.violations(made).isEmpty)
+    }
+
+    @Test(arguments: [0, 1, 3])
+    func `an edit at a position past the last member is refused and changes nothing`(count: Int) {
+        var made = column(of: 0..<count)
+        for past in [count, count + 1, 100, Int.max] {
+            let removed = made.remove(at: slot(past))
+            #expect(removed == nil)
+            for held in [0, past] {
+                let swapped = made.swap(at: slot(held), with: slot(past)) || made.swap(at: slot(past), with: slot(held))
+                let moved = made.move(at: slot(held), to: slot(past)) || made.move(at: slot(past), to: slot(held))
+                #expect(!swapped && !moved)
+            }
+            let cut = made.remove(in: .zero..<slot(max(past, count + 1)))
+            #expect(!cut)
+            #expect(notes(made) == (0..<count).map { [$0, 0] })
+            #expect(Hash.Coherence.violations(made).isEmpty)
         }
+        let whole = made.remove(in: .zero..<slot(count))
+        let isEmpty = made.isEmpty
+        #expect(whole && isEmpty)
     }
 
     @Test
-    func `a position past the last member is refused`() async {
+    func `a member that is written before an error is thrown is found at its new value`() {
+        struct Refusal: Swift::Error {}
+        func write(_ key: inout Key) throws(Refusal) {
+            key = Key(id: 70, group: 70)
+            throw Refusal()
+        }
+        var made = column(of: 0..<5)
+        #expect(throws: Refusal.self) { try write(&made[slot(2)]) }
+        #expect(made.position(of: Key(id: 70, group: 70)) == slot(2))
+        let former = made.contains(Key(id: 2, group: 2))
+        #expect(!former)
+        #expect(Hash.Coherence.violations(made).isEmpty)
+    }
+
+    @Test
+    func `the first slot past the last member can be begun, and no slot past it read, moved or swapped`() async {
+        var made = Column<Int>(minimumCapacity: 8)
+        made.insert(1)
+        made.initialize(at: slot(1), to: 2)
+        made.swapAt(slot(0), slot(1))
+        #expect(made.position(of: 1) == slot(1))
+        let last = made.move(at: slot(1))
+        #expect(last == 1)
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>()
+            var made = Column<Int>(minimumCapacity: 8)
             made.insert(1)
-            made.remove(at: slot(1))
+            _ = made[slot(1)]
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>()
+            var made = Column<Int>(minimumCapacity: 8)
             made.insert(1)
-            made.swap(at: .zero, with: slot(1))
+            made[slot(1)] = 2
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>()
+            var made = Column<Int>(minimumCapacity: 8)
             made.insert(1)
-            made.move(at: .zero, to: slot(1))
+            made.swapAt(slot(0), slot(1))
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>()
+            var made = Column<Int>(minimumCapacity: 8)
             made.insert(1)
-            made.remove(in: .zero..<slot(2))
+            made.initialize(at: slot(2), to: 2)
+        }
+        await #expect(processExitsWith: .failure) {
+            var made = Column<Int>(minimumCapacity: 8)
+            made.insert(1)
+            made.insert(2)
+            _ = made.move(at: slot(0))
+        }
+        await #expect(processExitsWith: .failure) {
+            var made = Column<Int>(minimumCapacity: 8)
+            _ = made.move(at: slot(0))
         }
     }
 

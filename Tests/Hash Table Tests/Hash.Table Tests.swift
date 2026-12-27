@@ -77,6 +77,35 @@ extension `Hash.Table Tests` {
         }
 
         @Test
+        func `a held member is contained, and its bucket is the one that holds its position`() {
+            var made = table(for: 8)
+            for number in 0..<8 {
+                made.insert(_unchecked: (), position: member(number), hashValue: typedHash(number / 2))
+            }
+            for number in 0..<8 {
+                let isHeld = made.contains(hashValue: typedHash(number / 2)) { $0 == member(number) }
+                #expect(isHeld)
+                guard let found = made.index(forHash: typedHash(number / 2), equals: { $0 == member(number) }) else {
+                    Issue.record("no bucket for member \(number)")
+                    continue
+                }
+                let held = made[position: found]
+                #expect(held == member(number))
+            }
+        }
+
+        @Test
+        func `a position as large as the bucket count leaves the bucket of every smaller one as it was`() {
+            var made = table(for: 1)
+            made.insert(_unchecked: (), position: member(0), hashValue: hash(homing: 2, in: made))
+            made.insert(_unchecked: (), position: member(buckets(of: made)), hashValue: hash(homing: 5, in: made))
+            let first = made[bucketOfRank: member(0)]
+            #expect(first == bucket(2))
+            let found = made.position(forHash: hash(homing: 5, in: made)) { _ in true }
+            #expect(found == member(8))
+        }
+
+        @Test
         func `backward shift keeps collision chains findable after removal`() {
             var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(8)))
 
@@ -425,16 +454,6 @@ extension `Hash.Table Tests` {
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `a table without buckets has no next bucket`() async {
-            await #expect(processExitsWith: .failure) {
-                var empty = table(for: 0)
-                _ = empty.bucket.next(bucket(0))
-            }
-            var small = table(for: 1)
-            #expect(small.bucket.next(bucket(buckets(of: small) - 1)) == bucket(0))
-        }
-
-        @Test(.timeLimit(.minutes(1)))
         func `a subscript write equal to another member is refused`() async {
             await #expect(processExitsWith: .failure) {
                 var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
@@ -450,8 +469,10 @@ extension `Hash.Table Tests` {
             dense.append(10)
             dense.append(20)
             dense.append(30)
-            let count = dense.count
-            let column = OrderedColumn<Int>(elements: dense, count: count)
+            guard let column = OrderedColumn<Int>(elements: dense) else {
+                Issue.record("three different members were refused")
+                return
+            }
             #expect(column.count == Tagged<Int, Cardinal>(_unchecked: Cardinal(3)))
             #expect(column.position(of: 10) == Index<Int>(_unchecked: Ordinal(0)))
             #expect(column.position(of: 30) == Index<Int>(_unchecked: Ordinal(2)))
@@ -464,8 +485,10 @@ extension `Hash.Table Tests` {
             var dense = DenseColumn<Colliding>(minimumCapacity: Tagged<Colliding, Cardinal>(_unchecked: Cardinal(4)))
             for id in 0..<3 { dense.append(Colliding(id: id)) }
             let capacity = dense.capacity
-            let count = dense.count
-            let column = OrderedColumn<Colliding>(elements: dense, count: count)
+            guard let column = OrderedColumn<Colliding>(elements: dense) else {
+                Issue.record("three different members were refused")
+                return
+            }
             #expect(column.capacity == capacity)
             for id in 0..<3 {
                 #expect(column.position(of: Colliding(id: id)) == Index<Colliding>(_unchecked: Ordinal(UInt(id))))
@@ -474,14 +497,14 @@ extension `Hash.Table Tests` {
             #expect(Hash.Coherence.violations(column).isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1)))
-        func `composing over a dense store that holds a member twice is refused`() async {
-            await #expect(processExitsWith: .failure) {
-                var dense = DenseColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
-                dense.append(10)
-                dense.append(10)
-                let count = dense.count
-                _ = OrderedColumn<Int>(elements: dense, count: count)
+        @Test
+        func `composing over a dense store that holds a member twice gives nothing`() {
+            var dense = DenseColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            dense.append(10)
+            dense.append(20)
+            dense.append(10)
+            if OrderedColumn<Int>(elements: dense) != nil {
+                Issue.record("a member held twice was taken")
             }
         }
     }
@@ -766,6 +789,32 @@ extension `Hash.Table Tests` {
         }
 
         @Test
+        func `the bucket count is the least power of two for the request, up to the largest a word can count`() {
+            let limit = UInt.max / 10
+            let expected: [(members: UInt, buckets: UInt)] = [
+                (0, 0), (1, 8), (6, 8), (11, 16), (12, 32), (1_000, 2_048), (1 << 40, 1 << 41),
+                (limit - 1, 1 << 62), (limit, 1 << 62), (limit + 1, 1 << 62),
+                (UInt.max / 2, 1 << 62), (UInt.max / 2 + 1, 1 << 62), (UInt.max, 1 << 62),
+            ]
+            for (members, buckets) in expected {
+                let made = Hash.Table<Int>.capacity(for: Tagged<Int, Cardinal>(members))
+                #expect(made == Tagged<Hash.Table<Int>.Bucket, Cardinal>(buckets), "\(members) members")
+            }
+        }
+
+        @Test(arguments: [1, 6, 23, 90])
+        func `the home of a hash is what is left of it, mixed with the seed, after division by the buckets`(members: Int) {
+            let made = table(for: members)
+            let drawn: [Int] = (0..<100).map { (number: Int) -> Int in number &* 0x1E37_79B9_7F4A_7C15 }
+            let edges: [Int] = [0, 1, .max, .max - 1, -1, .min]
+            for hash in edges + drawn {
+                let home = made.ideal(for: hash)
+                let left = UInt(bitPattern: hash ^ made._seed) % UInt(buckets(of: made))
+                #expect(home == bucket(Int(left)))
+            }
+        }
+
+        @Test
         func `every bucket of a new table is empty, and each table draws a seed of its own`() {
             var seeds: Swift::Set<Int> = []
             for members in [1, 8, 100, 1_000] {
@@ -826,11 +875,11 @@ extension `Hash.Table Tests` {
 
         @Test(arguments: [8, 32, 64, 4_096])
         func `the bucket after the last is the first, and the distance back round the end is counted forward`(size: Int) {
-            var made = table(for: size * 7 / 10)
+            let made = table(for: size * 7 / 10)
             let drawn = buckets(of: made)
             #expect(drawn == size)
             for number in 0..<size {
-                let next = made.bucket.next(bucket(number))
+                let next = made.next(bucket(number))
                 #expect(next == bucket((number + 1) % size))
             }
             for from in [0, 1, size / 2, size - 1] {

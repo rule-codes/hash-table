@@ -40,10 +40,6 @@ let package = Package(
             branch: "main"
         ),
         .package(
-            url: "https://github.com/rule-codes/property",
-            branch: "main"
-        ),
-        .package(
             url: "https://github.com/rule-codes/ownership",
             branch: "main"
         ),
@@ -60,7 +56,7 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Slots", "Sharing"]),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Sharing"]),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -71,7 +67,6 @@ let package = Package(
             url: "https://github.com/rule-codes/tagged",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/cyclic", branch: "main", traits: ["Index", "Tagged"]),
     ],
     targets: [
 
@@ -85,15 +80,12 @@ let package = Package(
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Property", package: "property"),
                 .product(name: "Affine", package: "affine"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Slots", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Cyclic", package: "cyclic"),
                 .product(name: "Memory Small", package: "memory"),
             ]
         ),
