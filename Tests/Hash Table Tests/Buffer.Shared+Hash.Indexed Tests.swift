@@ -55,7 +55,7 @@ private func column(
     roomFor capacity: Int = 0,
     _ census: Census
 ) -> Column<Member> {
-    var column = Column<Member>(minimumCapacity: Tagged<Member, Cardinal>(_unchecked: Cardinal(UInt(capacity))))
+    var column = Column<Member>(minimumCapacity: .init(clamping: Tagged<Member, Cardinal>(_unchecked: Cardinal(UInt(capacity)))))
     for id in ids {
         _ = column.insert(Member(id, census))
     }
@@ -63,7 +63,7 @@ private func column(
 }
 
 private func generic<E: Hashable & SendableMetatype & ~Copyable>(columnOf _: E.Type) -> Buffer<Column<E>>.Shared {
-    .init(Column<E>(minimumCapacity: .zero))
+    .init(Column<E>(minimumCapacity: .init(clamping: .zero)))
 }
 
 enum `Shared+Hash.Indexed Tests` {}
@@ -170,7 +170,7 @@ extension `Shared+Hash.Indexed Tests` {
         func `members that cannot be copied are destroyed once when the column is dropped`() {
             let census = Census()
             do {
-                var column = Column<Token>(minimumCapacity: .zero)
+                var column = Column<Token>(minimumCapacity: .init(clamping: .zero))
                 for id in (0..<5) {
                     _ = column.insert(Token(id: id, census: census))
                 }

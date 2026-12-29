@@ -13,7 +13,7 @@
         private static let second = Hash.Value(_unchecked: 23)
 
         private static func filled() -> Table {
-            var made = Table(minimumCapacity: 8)
+            var made = Table(minimumCapacity: .init(clamping: 8))
             made.insert(position: 0, hashValue: Self.first, equals: { _ in false })
             return made
         }
@@ -120,7 +120,7 @@
         @Test
         func `Table remove all by hand`() {
             Self.record("Hash.Table.removeAll(capacity:)", expected: 0) {
-                var made = Table(minimumCapacity: 0)
+                var made = Table(minimumCapacity: .init(clamping: 0))
                 made.removeAll(capacity: .kept)
                 Benchmark.consume(made.count)
             }

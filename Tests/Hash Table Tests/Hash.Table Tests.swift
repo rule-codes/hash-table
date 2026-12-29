@@ -36,7 +36,7 @@ private func buckets(of table: borrowing Hash.Table<Int>) -> Int {
 }
 
 private func table(for members: Int) -> Hash.Table<Int> {
-    Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(UInt(members)))
+    Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(UInt(members))))
 }
 
 private func hash(homing home: Int, round: Int = 1, in table: borrowing Hash.Table<Int>) -> Hash.Value {
@@ -65,7 +65,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `insert, position, duplicate rejection`() {
-            var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(8)))
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(8))))
             let inserted = table.insert(position: 0, hashValue: typedHash((42)), equals: { _ in false })
             #expect(inserted)
             let found = table.position(forHash: typedHash((42)), equals: { $0 == 0 })
@@ -107,7 +107,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `backward shift keeps collision chains findable after removal`() {
-            var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(8)))
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(8))))
 
             let h = typedHash((7))
             table.insert(position: 0, hashValue: h, equals: { _ in false })
@@ -130,7 +130,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `growth rehashes and re-seeds; entries stay findable`() {
-            var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(2)))
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(2))))
             var i = 0
             while i < 64 {
                 table.insert(
@@ -156,7 +156,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `clone preserves seed and layout; the copies diverge independently`() {
-            var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(8)))
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(8))))
             table.insert(position: 0, hashValue: typedHash((1)), equals: { _ in false })
             table.insert(position: 1, hashValue: typedHash((2)), equals: { _ in false })
             var copy = table.clone()
@@ -175,7 +175,7 @@ extension `Hash.Table Tests` {
         func
             `a collision cluster wrapping the table end: backward shift repairs wrapped-edge, head, and middle removes`()
         {
-            var table = Hash.Table<Int>(minimumCapacity: .one)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .one))
 
             let seed = table._seed
             let raw = (seed ^ 13) != 0 ? (seed ^ 13) : (seed ^ 21)
@@ -265,7 +265,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `the index-coherence laws hold through inserts and removals`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             var i = 0
             while i < 20 {
                 column.insert(i * 7)
@@ -286,7 +286,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removing the only member clears lookup state`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             column.insert(7)
             let removed = column.remove(7)
             #expect(removed == 7)
@@ -300,7 +300,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `insert, contains, duplicate hand-back, counts`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             let first = column.insert(10)
             #expect(first == nil)
             let dup = column.insert(10)
@@ -316,7 +316,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removal preserves insertion order and stays coherent past growth`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(2)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(2))))
             var i = 0
             while i < 12 {
                 column.insert(i)
@@ -335,7 +335,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `interior removal rides the seam lawfully: sixteen inserts, then remove 9 and remove 0`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             var i = 0
             while i < 16 {
                 column.insert(i)
@@ -369,7 +369,7 @@ extension `Hash.Table Tests` {
             while start < 16 {
                 var stride = 1
                 while stride <= 5 {
-                    var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+                    var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
                     var expected: [Int] = []
                     var i = 0
                     while i < 16 {
@@ -405,7 +405,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removeAll empties both planes; reuse works`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             column.insert(1)
             column.insert(2)
             column.removeAll()
@@ -420,7 +420,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `clone detaches both planes`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             column.insert(1)
             column.insert(2)
             var copy = column.clone()
@@ -442,7 +442,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `a subscript write to a fresh value re-indexes the member`() {
-            var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             column.insert(10)
             column.insert(20)
             column.insert(30)
@@ -456,7 +456,7 @@ extension `Hash.Table Tests` {
         @Test(.timeLimit(.minutes(1)))
         func `a subscript write equal to another member is refused`() async {
             await #expect(processExitsWith: .failure) {
-                var column = OrderedColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+                var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
                 column.insert(10)
                 column.insert(20)
                 column[Index<Int>(_unchecked: Ordinal(1))] = 10
@@ -465,7 +465,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `composing over a non-empty dense store indexes its members`() {
-            var dense = DenseColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var dense = DenseColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             dense.append(10)
             dense.append(20)
             dense.append(30)
@@ -482,7 +482,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `composing over a dense store finds each member whose hash collides, and keeps the store's capacity`() {
-            var dense = DenseColumn<Colliding>(minimumCapacity: Tagged<Colliding, Cardinal>(_unchecked: Cardinal(4)))
+            var dense = DenseColumn<Colliding>(minimumCapacity: .init(clamping: Tagged<Colliding, Cardinal>(_unchecked: Cardinal(4))))
             for id in 0..<3 { dense.append(Colliding(id: id)) }
             let capacity = dense.capacity
             guard let column = OrderedColumn<Colliding>(elements: dense) else {
@@ -499,7 +499,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `composing over a dense store that holds a member twice gives nothing`() {
-            var dense = DenseColumn<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(4)))
+            var dense = DenseColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
             dense.append(10)
             dense.append(20)
             dense.append(10)
@@ -519,7 +519,7 @@ extension `Hash.Table Tests` {
             let probe = HashProbe()
             do {
                 var column = OrderedColumn<HashItem>(
-                    minimumCapacity: Tagged<HashItem, Cardinal>(_unchecked: Cardinal(4))
+                    minimumCapacity: .init(clamping: Tagged<HashItem, Cardinal>(_unchecked: Cardinal(4)))
                 )
                 column.insert(HashItem(1, probe))
                 column.insert(HashItem(2, probe))
@@ -583,7 +583,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `a clone of a grown column holds every member in order, and removing from it leaves the original whole`() {
-            var column = OrderedColumn<Int>(minimumCapacity: .zero)
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: .zero))
             for member in (0..<200) {
                 column.insert(member * 3)
             }
@@ -614,15 +614,15 @@ extension `Hash.Table Tests` {
 
         @Test
         func `the bucket count is the least power of two that keeps the requested members under seven tenths full`() {
-            let forOne = Hash.Table<Int>(minimumCapacity: .one).capacity
-            let forAHundred = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(100))).capacity
+            let forOne = Hash.Table<Int>(minimumCapacity: .init(clamping: .one)).capacity
+            let forAHundred = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(100)))).capacity
             #expect(forOne == Tagged<Hash.Table<Int>.Bucket, Cardinal>(_unchecked: Cardinal(8)))
             #expect(forAHundred == Tagged<Hash.Table<Int>.Bucket, Cardinal>(_unchecked: Cardinal(256)))
         }
 
         @Test
         func `a clone of an empty table is empty and takes members`() {
-            let table = Hash.Table<Int>(minimumCapacity: .zero)
+            let table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
 
             var copy = table.clone()
 
@@ -644,7 +644,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `a table made for no members has no buckets until its first insert gives it eight`() {
-            var table = Hash.Table<Int>(minimumCapacity: .zero)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
             #expect(table.capacity == .zero)
 
             let inserted = table.insert(position: 0, hashValue: typedHash((42)), equals: { _ in false })
@@ -658,7 +658,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `every lookup in a table without buckets finds nothing`() {
-            let table = Hash.Table<Int>(minimumCapacity: .zero)
+            let table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
             let hash = typedHash((42))
 
             let position = table.position(forHash: hash, equals: { _ in true })
@@ -677,7 +677,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removing from a table without buckets removes nothing`() {
-            var table = Hash.Table<Int>(minimumCapacity: .zero)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
             let hash = typedHash((42))
 
             let removed = table.remove(hashValue: hash, equals: { _ in true })
@@ -692,7 +692,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `the unchecked insert gives a table without buckets its first eight`() {
-            var table = Hash.Table<Int>(minimumCapacity: .zero)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
 
             table.insert(_unchecked: (), position: 0, hashValue: typedHash((5)))
 
@@ -703,7 +703,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `the insert that takes a context gives a table without buckets its first eight`() {
-            var table = Hash.Table<Int>(minimumCapacity: .zero)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
 
             let inserted = table.insert(position: 0, hashValue: typedHash((5)), context: 0) { _, _ in false }
 
@@ -713,7 +713,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removing all without keeping capacity gives the buckets back, and the table takes members again`() {
-            var table = Hash.Table<Int>(minimumCapacity: Tagged<Int, Cardinal>(_unchecked: Cardinal(100)))
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(100))))
             for member in (0..<50) {
                 table.insert(_unchecked: (), position: Index<Int>(_unchecked: Ordinal(UInt(member))), hashValue: typedHash(member))
             }
@@ -732,7 +732,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `removing all while keeping capacity leaves a table without buckets as it was`() {
-            var table = Hash.Table<Int>(minimumCapacity: .zero)
+            var table = Hash.Table<Int>(minimumCapacity: .init(clamping: .zero))
 
             table.removeAll(capacity: .kept)
 
@@ -743,7 +743,7 @@ extension `Hash.Table Tests` {
 
         @Test
         func `a column made empty takes two hundred members in order and stays coherent`() {
-            var column = OrderedColumn<Int>(minimumCapacity: .zero)
+            var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: .zero))
             let absent = column.contains(3)
             #expect(!absent)
             let removed = column.remove(3)

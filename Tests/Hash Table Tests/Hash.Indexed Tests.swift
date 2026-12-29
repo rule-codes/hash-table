@@ -78,7 +78,7 @@ private func notes(_ column: borrowing Column<Key>) -> [[Int]] {
 }
 
 private func column(of ids: Swift::Range<Int>, collisions: Int = 1) -> Column<Key> {
-    var made = Column<Key>(minimumCapacity: Tagged<Key, Cardinal>(UInt(ids.count)))
+    var made = Column<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(UInt(ids.count))))
     for id in ids { made.insert(Key(id: id, group: id / collisions)) }
     return made
 }
@@ -261,18 +261,18 @@ struct `Hash.Indexed Tests` {
     @Test
     func `reserving a capacity keeps each key at its position and never shrinks`() {
         var held = column(of: 0..<10)
-        held.reserve(minimum: Tagged<Key, Cardinal>(100))
+        held.reserve(minimum: .init(clamping: Tagged<Key, Cardinal>(100)))
         #expect(held.capacity >= Tagged<Key, Cardinal>(100))
         #expect(held.count == Tagged<Key, Cardinal>(10))
         #expect(held.position(of: Key(id: 7, group: 7)) == slot(7))
         let capacity = held.capacity
-        held.reserve(minimum: Tagged<Key, Cardinal>(1))
+        held.reserve(minimum: .init(clamping: Tagged<Key, Cardinal>(1)))
         #expect(held.capacity == capacity)
     }
 
     @Test
     func `an insert in place makes no new table and no new store while capacity is left`() {
-        var made = Column<Key>(minimumCapacity: 32)
+        var made = Column<Key>(minimumCapacity: .init(clamping: 32))
         made.insert(Key(id: 0, group: 0))
         let seed = made.indices._seed
         let buckets = made.indices.capacity
@@ -452,7 +452,7 @@ struct `Hash.Indexed Tests` {
 
     @Test
     func `the first slot past the last member can be begun, and no slot past it read, moved or swapped`() async {
-        var made = Column<Int>(minimumCapacity: 8)
+        var made = Column<Int>(minimumCapacity: .init(clamping: 8))
         made.insert(1)
         made.initialize(at: slot(1), to: 2)
         made.swapAt(slot(0), slot(1))
@@ -460,33 +460,33 @@ struct `Hash.Indexed Tests` {
         let last = made.move(at: slot(1))
         #expect(last == 1)
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             made.insert(1)
             _ = made[slot(1)]
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             made.insert(1)
             made[slot(1)] = 2
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             made.insert(1)
             made.swapAt(slot(0), slot(1))
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             made.insert(1)
             made.initialize(at: slot(2), to: 2)
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             made.insert(1)
             made.insert(2)
             _ = made.move(at: slot(0))
         }
         await #expect(processExitsWith: .failure) {
-            var made = Column<Int>(minimumCapacity: 8)
+            var made = Column<Int>(minimumCapacity: .init(clamping: 8))
             _ = made.move(at: slot(0))
         }
     }

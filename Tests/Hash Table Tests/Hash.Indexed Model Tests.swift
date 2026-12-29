@@ -132,7 +132,7 @@ private struct OrderedStream: ~Copyable {
     init(seed: UInt64, collisionDivisor: Int) {
         var rng = Model.Random(seed: seed)
         self.column = OrderedColumn<Key>(
-            minimumCapacity: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17))))
+            minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17)))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -333,7 +333,7 @@ private struct EngineStream: ~Copyable {
     init(seed: UInt64) {
         var rng = Model.Random(seed: seed)
         self.table = Hash.Table<Key>(
-            minimumCapacity: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17))))
+            minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(UInt(UInt64(rng.below(17)))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -601,7 +601,7 @@ private struct TrackedStream: ~Copyable {
     init(seed: UInt64, census: Model.Census) {
         var rng = Model.Random(seed: seed)
         self.column = OrderedColumn<TrackedMember>(
-            minimumCapacity: Tagged<TrackedMember, Cardinal>(UInt(UInt64(rng.below(9))))
+            minimumCapacity: .init(clamping: Tagged<TrackedMember, Cardinal>(UInt(UInt64(rng.below(9)))))
         )
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -835,8 +835,8 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Integration {
 extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
     @Test
     func `two instances, same ops: the lawful surface is seed-independent`() {
-        var first = OrderedColumn<Key>(minimumCapacity: Tagged<Key, Cardinal>(_unchecked: Cardinal(8)))
-        var second = OrderedColumn<Key>(minimumCapacity: Tagged<Key, Cardinal>(_unchecked: Cardinal(8)))
+        var first = OrderedColumn<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(_unchecked: Cardinal(8))))
+        var second = OrderedColumn<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(_unchecked: Cardinal(8))))
         var members: [Key] = []
 
         for id in (0..<48) {
@@ -873,7 +873,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
 
     @Test
     func `growth re-seeds; every live member stays findable in insertion order`() {
-        var column = OrderedColumn<Key>(minimumCapacity: .zero)
+        var column = OrderedColumn<Key>(minimumCapacity: .init(clamping: .zero))
         for id in (0..<200) {
             column.insert(Key(id: id, collisionDivisor: 5))
         }
@@ -894,7 +894,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
 extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
     @Test
     func `empty column: misses, absent removals, wipes, coherence`() {
-        var column = OrderedColumn<Key>(minimumCapacity: Tagged<Key, Cardinal>(_unchecked: Cardinal(4)))
+        var column = OrderedColumn<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(_unchecked: Cardinal(4))))
         let absent = Key(id: 7, group: 1)
         let contained = column.contains(absent)
         #expect(!contained)
@@ -918,7 +918,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         let census = Model.Census()
         do {
             var column = OrderedColumn<TrackedMember>(
-                minimumCapacity: Tagged<TrackedMember, Cardinal>(4)
+                minimumCapacity: .init(clamping: Tagged<TrackedMember, Cardinal>(4))
             )
 
             column.insert(TrackedMember(id: 1, group: 0, census: census))
@@ -943,7 +943,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
 
     @Test
     func `single-element column: both mutate branches stay coherent`() {
-        var column = OrderedColumn<Key>(minimumCapacity: Tagged<Key, Cardinal>(_unchecked: Cardinal(2)))
+        var column = OrderedColumn<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(_unchecked: Cardinal(2))))
         column.insert(Key(id: 10, group: 3))
         let slot = Index<Key>(_unchecked: Ordinal(UInt(0)))
 
@@ -966,7 +966,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
 
     @Test
     func `a member is found and removed by a borrowed part of it`() {
-        var column = OrderedColumn<Key>(minimumCapacity: 4)
+        var column = OrderedColumn<Key>(minimumCapacity: .init(clamping: 4))
         for id in 0..<3 { _ = column.insert(Key(id: id, group: 3)) }
         let probe = Key(id: 1, group: 3)
         let found = column.position(matching: typedHash(probe), context: probe.id) { $0.id == $1 }

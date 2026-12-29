@@ -34,8 +34,8 @@ extension Hash {
         package var _bias: Int
 
         @inlinable
-        public init(minimumCapacity: Tagged<Element, Cardinal> = .zero) {
-            let hashCapacity = Self.capacity(for: minimumCapacity)
+        public init(minimumCapacity: __HashTableCapacity<Element> = .init(clamping: .zero)) {
+            let hashCapacity = Self.capacity(for: minimumCapacity.count)
             _count = .zero
             _seed = Self.seed()
             _capacity = hashCapacity
@@ -66,7 +66,9 @@ extension Hash.Table where Element: ~Copyable {
     static func makePlanes(
         capacity: Tagged<Bucket, Cardinal>
     ) -> Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear {
-        let words = Tagged<Int, Cardinal>(UInt(bitPattern: Int(bitPattern: capacity) &* 3))
+        let words = Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>.Capacity(
+            clamping: Tagged<Int, Cardinal>(UInt(bitPattern: Int(bitPattern: capacity) &* 3))
+        )
         var planes = Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Int>>.Linear(minimumCapacity: words)
 
         planes.append(addingCapacity: words) {

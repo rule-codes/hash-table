@@ -18,7 +18,7 @@
         private static let seven = Hash.Value(_unchecked: 7.hashValue)
 
         private static func filled() -> Indexed {
-            var made = Indexed(minimumCapacity: 4)
+            var made = Indexed(minimumCapacity: .init(clamping: 4))
             _ = made.insert(1)
             return made
         }
@@ -26,7 +26,7 @@
         @Test
         func `Indexed init by hand`() {
             Self.record("__HashIndexed.init(minimumCapacity:)", expected: 2) {
-                let made = Indexed(minimumCapacity: 4)
+                let made = Indexed(minimumCapacity: .init(clamping: 4))
                 Benchmark.consume(made.count)
             }
         }
@@ -34,7 +34,7 @@
         @Test
         func `Indexed init elements by hand`() {
             Self.record("__HashIndexed.init(elements:)", expected: 2) {
-                var column = Column(minimumCapacity: 4)
+                var column = Column(minimumCapacity: .init(clamping: 4))
                 column.append(1)
                 column.append(7)
                 Benchmark.consume(Indexed(elements: column)?.count)
@@ -45,7 +45,7 @@
         func `Indexed reserve by hand`() {
             var set = Self.filled()
             Self.record("__HashIndexed.reserve(minimum:)", expected: 1) {
-                set.reserve(minimum: 100)
+                set.reserve(minimum: .init(clamping: 100))
                 Benchmark.consume(set.capacity)
             }
         }
@@ -287,7 +287,7 @@
         @Test
         func `Indexed remove all by hand`() {
             Self.record("__HashIndexed.removeAll()", expected: 2) {
-                var made = Indexed(minimumCapacity: 4)
+                var made = Indexed(minimumCapacity: .init(clamping: 4))
                 _ = made.insert(1)
                 made.removeAll()
                 Benchmark.consume(made.count)
@@ -297,7 +297,7 @@
         @Test
         func `Indexed remove all capacity by hand`() {
             Self.record("__HashIndexed.removeAll(capacity:)", expected: 2) {
-                var made = Indexed(minimumCapacity: 4)
+                var made = Indexed(minimumCapacity: .init(clamping: 4))
                 _ = made.insert(1)
                 made.removeAll(capacity: .kept)
                 Benchmark.consume(made.count)
@@ -319,7 +319,7 @@
                 "__BufferShared.init(_: Hash.Indexed<Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<Element>>.Linear>)",
                 expected: 3
             ) {
-                let made = Buffer<Indexed>.Shared(Indexed(minimumCapacity: 4))
+                let made = Buffer<Indexed>.Shared(Indexed(minimumCapacity: .init(clamping: 4)))
                 Benchmark.consume(made.count)
             }
         }

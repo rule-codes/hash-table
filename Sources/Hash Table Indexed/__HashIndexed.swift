@@ -15,10 +15,14 @@ public import Tagged
 extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
-    public init<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(minimumCapacity: Tagged<E, Cardinal> = .zero)
+    public init<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        minimumCapacity: Hash.Table<E>.Capacity = .init(clamping: .zero)
+    )
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        let elements = Dense(minimumCapacity: minimumCapacity)
-        let indices = Hash.Table<E>(minimumCapacity: elements.capacity)
+        let elements = Dense(
+            minimumCapacity: Storage<Memory.Allocator<Resource>>.Contiguous<E>.Capacity(clamping: minimumCapacity.count)
+        )
+        let indices = Hash.Table<E>(minimumCapacity: .init(clamping: elements.capacity))
         self.init(elements: elements, indices: indices)
     }
 
@@ -26,7 +30,7 @@ extension __HashIndexed where Dense: ~Copyable {
     public init?<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(elements: consuming Dense)
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let count = elements.count
-        let indices = Hash.Table<E>(minimumCapacity: elements.capacity)
+        let indices = Hash.Table<E>(minimumCapacity: .init(clamping: elements.capacity))
         self.init(elements: elements, indices: indices)
         while self.indices.count != count {
             let slot = self.indices.count.map(Ordinal.init)
@@ -116,10 +120,12 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     public mutating func reserve<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        minimum minimumCapacity: Tagged<E, Cardinal>
+        minimum minimumCapacity: Hash.Table<E>.Capacity
     )
     where Dense == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        elements.reserve(minimum: minimumCapacity)
+        elements.reserve(
+            minimum: Storage<Memory.Allocator<Resource>>.Contiguous<E>.Capacity(clamping: minimumCapacity.count)
+        )
     }
 
     @inlinable
