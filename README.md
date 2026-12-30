@@ -4,7 +4,7 @@ Use this package when you are building a hashed collection and need the index un
 
 Class: atom.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -12,6 +12,18 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Hash Table", package: "hash-table")`
 - `.product(name: "Hash Table Indexed", package: "hash-table")`
 - `.product(name: "Hash Table Test Support", package: "hash-table")`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -34,8 +46,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Hash.Table` (struct)
 - `Hash.Table.Bucket` (struct)
 - `Hash.Table.Bucket.Position` (typealias)
+- `Hash.Table.Capacity` (typealias)
 - `Hash.Table.Position` (typealias)
 - `Hash.Table.Protocol` (typealias)
+- `__HashTableCapacity` (struct)
+- `__HashTableCapacity.Error` (typealias)
 
 ### Hash_Table_Indexed
 
