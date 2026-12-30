@@ -1,212 +1,191 @@
 [
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift subscript call",
-    "digest": "a3b10f8305b962a2-ee47294ad9ad225e",
+    "digest": "0bb876c13465c4f8-e8afa00e2e127491",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. `reindex` stops only where the value written equals another member; the exit test `a subscript write equal to another member is refused` holds it. `replace(at:with:)` and `remove` with `insert` change a member without the condition.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift subscript call",
-    "digest": "3ae417c9396e9a05-ee47294ad9ad225e",
+    "digest": "681f5f162bf54300-bb4926fb7ff88ef7",
     "claim": "safe",
     "reason": "`holds(slot)` on the first line of `_modify` gives a slot below the count. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift position call",
-    "digest": "f0065b9f3e296fdd-ace3df4e2c308bce",
+    "digest": "4f2e15eb777220a9-bdb395f87ebe1898",
     "claim": "safe",
     "reason": "`position` is one that `indices` found. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift exchange call",
-    "digest": "e55e116a94ede9bd-95d8b3657d7f87df",
+    "digest": "a72643617d06149e-848d2b52c753a9e0",
     "claim": "safe",
     "reason": "Every caller hands over two slots below the count: `swapAt` and `swap` test `holds`, `reverse`, `shuffle`, `partition` and `remove(in:)` stay between 0 and the count they read first, and `sort` follows a permutation of these slots. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift repeats call",
-    "digest": "07a42c4fddc79b69-bc565da55cf47cd9",
+    "digest": "634f294d854e1027-c6b78a0876931880",
     "claim": "safe",
     "reason": "`position` is one that `indices` found. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift repeats call",
-    "digest": "bb1bdedf74ff4adf-bc565da55cf47cd9",
+    "digest": "643df62fde449b74-c6b78a0876931880",
     "claim": "safe",
     "reason": "The callers hand over a slot that holds a member: `_modify` tested `holds(slot)` before it called `reindex`, and `init?(elements:)` stops at the count of `elements`.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift truncate call",
-    "digest": "8b6d7bc027a3e7ca-9de1999211ff4d11",
+    "digest": "058080c68897ef25-50a27bbf8e641318",
     "claim": "safe",
     "reason": "`current` starts at the count and is lowered by one before each `move`, which lowers the count by one, so it always names the last member; `pivot` is never negative, so the loop ends at an empty column.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift sort call",
-    "digest": "82fe884fba37f6bf-510b795ea9942e32",
+    "digest": "d5bdc0ec1707bc0b-a5278346eaf5d765",
     "claim": "safe",
     "reason": "$0 is one of `sources`, which on the line above is every number from 0 to the count. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift sort call",
-    "digest": "185c3364e9412b21-510b795ea9942e32",
+    "digest": "a035cfe20e88cdae-a5278346eaf5d765",
     "claim": "safe",
     "reason": "$1 is one of `sources`, which on the first line is every number from 0 to the count. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift partition call",
-    "digest": "b2d8b2d92497c222-f4956b447c111e52",
+    "digest": "145b048b81c82385-8f0ba124a3ae22e0",
     "claim": "safe",
     "reason": "The condition of the loop gives current < end, and `end` is the count, read on the first line; `exchange` changes no count. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/__HashIndexed.swift init call",
-    "digest": "4685c78305f97919-373c62411d816cfc",
+    "digest": "4d855589edfde83e-cb53e8afef3cf015",
     "claim": "safe",
     "reason": "The loop ends when the count of `indices` is `count`, the count of `elements` on the first line. It starts at 0 and the last line of the loop raises it by one, so `slot` is always below the count of `elements`.",
-    "writer": 9862
-  },
-  {
-    "place": "Sources/Hash Table Indexed/__HashIndexed.swift relocate call",
-    "digest": "0bf7c88fe638f489-ab818877bc70b36f",
-    "claim": "safe",
-    "reason": "`move(at:to:)` tests `holds(source)` and `holds(destination)`, and `insert(_:at:)` tests `holds(end)`, so `source` holds a member. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
-  },
-  {
-    "place": "Sources/Hash Table Indexed/__HashIndexed.swift remove call",
-    "digest": "98aed0dc75f9a1fc-72624edf0897ce8a",
-    "claim": "safe",
-    "reason": "The guard on the first line gives `holds(position)`. `indices` names only slots below its count, and `elements` holds a member in each: `initialize`, `insert` and `init?(elements:)` add a slot only for a member that is there, and `move`, `remove` and `removeAll` take both away.",
-    "writer": 9862
-  },
-  {
-    "place": "Sources/Hash Table Indexed/__HashIndexed.swift removeAll call",
-    "digest": "6a7a68f9f005de9d-d37561e65e566429",
-    "claim": "safe",
-    "reason": "The where clause makes `Dense` a Buffer.Linear over Storage.Contiguous, so the slots that end are those below its own count, and the store of Store.Inline named here is never the one that answers.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table/Hash.Table.swift subscript call",
-    "digest": "b51e170700dafe80-92b7fb70d0fbb286",
+    "digest": "341c1d09562a91a6-b585fce63d8bcc58",
     "claim": "safe",
-    "reason": "`makePlanes` makes three words a bucket. `subscript(hash:)` reads at the bucket, `subscript(position:)` at capacity + bucket and `_slot(ofRank:)` at 2 * capacity + a number masked below capacity; a bucket is always masked below capacity by `ideal` or `next`, counted below it by `grow`, or read from the third plane, which holds only such buckets.",
-    "writer": 9862
+    "reason": "`makePlanes` makes three words a bucket. The clamp of that capacity does not bite: `capacity(for:)` of any `Hash.Table.Capacity` stays within a third of the words it allows, and growing past that would take more members than an address space holds. `subscript(hash:)` reads at the bucket, `subscript(position:)` at capacity + bucket and `_slot(ofRank:)` at 2 * capacity + a number masked below capacity; a bucket is always masked below capacity by `ideal` or `next`, counted below it by `grow`, or read from the third plane, which holds only such buckets.",
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table/Hash.Table.swift subscript call",
-    "digest": "3e717bd749ce3c47-92b7fb70d0fbb286",
+    "digest": "8b922f1100378bb7-b585fce63d8bcc58",
     "claim": "safe",
-    "reason": "`makePlanes` makes three words a bucket. `subscript(hash:)` writes at the bucket, `subscript(position:)` at capacity + bucket and `_slot(ofRank:)` at 2 * capacity + a number masked below capacity; a bucket is always masked below capacity by `ideal` or `next`, or read from the third plane, which holds only such buckets.",
-    "writer": 9862
+    "reason": "`makePlanes` makes three words a bucket. The clamp of that capacity does not bite: `capacity(for:)` of any `Hash.Table.Capacity` stays within a third of the words it allows, and growing past that would take more members than an address space holds. `subscript(hash:)` writes at the bucket, `subscript(position:)` at capacity + bucket and `_slot(ofRank:)` at 2 * capacity + a number masked below capacity; a bucket is always masked below capacity by `ideal` or `next`, or read from the third plane, which holds only such buckets.",
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift subscript precondition",
-    "digest": "b2d7ad7fd6987dfe-2fa503e23c20ecfe",
+    "digest": "a137d3127f3222a2-6d4b9404170036f4",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. Reading a slot at or past the count would give memory that holds no member. The exit test `the first slot past the last member can be begun, and no slot past it read, moved or swapped` holds the boundary.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift subscript precondition",
-    "digest": "1de1c5533f19b892-ee47294ad9ad225e",
+    "digest": "8148320b2a3992a4-d6ee416f49503d56",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. Writing a slot at or past the count would write memory that holds no member. The exit test `the first slot past the last member can be begun, and no slot past it read, moved or swapped` holds the boundary.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift initialize precondition",
-    "digest": "b9fe1f397ee90804-b5a3d041f35efdbf",
+    "digest": "23a479962b8a05f3-e7daa424826958fb",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. Members stand without a gap, so only the slot at the count can be begun; `insert(_:at:)` takes any position. The exit test `the first slot past the last member can be begun, and no slot past it read, moved or swapped` holds the boundary.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift move precondition",
-    "digest": "6a3cac3bafcdb97c-da37f097e5f8d1eb",
+    "digest": "6a3cac3bafcdb97c-e1c75ba722c8c9be",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. Only the last member can leave without a gap, and an empty column has none to give; `remove(at:)` takes any position. The exit test `the first slot past the last member can be begun, and no slot past it read, moved or swapped` holds the boundary.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift swapAt precondition",
-    "digest": "de35c78e4fd7164f-4ff9a75c0a1447b9",
+    "digest": "de35c78e4fd7164f-dfb54fcea9123288",
     "claim": "precondition",
     "reason": "Store.Protocol fixes the signature, so the function can neither throw nor return nothing. Both slots must hold a member; `swap(at:with:)` says false instead. The exit test `the first slot past the last member can be begun, and no slot past it read, moved or swapped` holds the boundary.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift reindex precondition",
-    "digest": "df01cb8b5bed1578-2cc59ac654d16387",
+    "digest": "b7f36dc48e59809e-310c3d67faffbf4f",
     "claim": "precondition",
     "reason": "Only the setter of `subscript(slot:)` calls it, a requirement of Store.Protocol that can neither fail nor return nothing. Two equal members would make one of them unreachable; the exit test `a subscript write equal to another member is refused` holds it.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/__BufferShared where B is Hash.Indexed.swift init call",
-    "digest": "a893657432989809-fa9568d579a1a180",
+    "digest": "56c66c42867bb9d8-118d9fd9f9a7b41c",
     "claim": "precondition",
     "reason": "The condition belongs to `Ownership.Box.init(unchecked:strategy:)`: no copy of the box may be written to while its storage is shared. A member here need not be copyable, so there is no way to clone the column; the overload for members that can be copied hands over a clone and has no condition.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift shuffle unseen",
-    "digest": "2f6af3b5bc2e91f6-ebeb59cbc02080f5",
+    "digest": "2f6af3b5bc2e91f6-625adf5c11f4d3ac",
     "claim": "safe",
     "reason": "The condition of the loop gives current < last, so the closed range holds two numbers or more. `Int.random(in:using:)` stops only for an empty range, and a closed range is never empty.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift sort range",
-    "digest": "4000acc6f50d6049-510b795ea9942e32",
+    "digest": "4000acc6f50d6049-9af2d9f3dbe01835",
     "claim": "safe",
     "reason": "The count of `Hash.Table` starts at 0, `removeAll` returns it there, `fill` raises it by one for a bucket it takes and `vacate` lowers it by one without passing 0, so it is the number of taken buckets, far below Int.max.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift sort index",
-    "digest": "2698daf1e754ae71-510b795ea9942e32",
+    "digest": "2698daf1e754ae71-9af2d9f3dbe01835",
     "claim": "safe",
     "reason": "`current` begins as an index of `sources` and then takes values of `sources`, which are its own indices in another order: the first line makes them 0..<count, sorting only moves them, and the loop writes back only `current` itself.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table Indexed/Hash.Indexed.swift sort index",
-    "digest": "85753adf232ce2ba-510b795ea9942e32",
+    "digest": "85753adf232ce2ba-9af2d9f3dbe01835",
     "claim": "safe",
     "reason": "`current` left the loop above, where it begins as an index of `sources` and then takes values of `sources`, which are its own indices in another order.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table/Hash.Table.swift makePlanes precondition",
-    "digest": "1255933e5b11d6ac-354b22f057eb7026",
+    "digest": "ba8b3d11d8cbf9c3-84a6f95227373fbb",
     "claim": "safe",
     "reason": "The count is the free capacity of the same span, read in the same call, so it is exactly what fits.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table/Hash.Table.swift find index",
-    "digest": "28982b3b56f9fbeb-3c8386f258d081c0",
+    "digest": "28982b3b56f9fbeb-b417c1efec36d839",
     "claim": "safe",
     "reason": "The guard on the first line gives a member, so there are buckets, their number is a power of two (`capacity(for:)` and `grow` make no other), and `ideal` and the last line of the loop mask `raw` below it. `makePlanes` makes three words a bucket.",
-    "writer": 9862
+    "writer": 11702
   },
   {
     "place": "Sources/Hash Table/Hash.Table.swift removeAll unseen",
-    "digest": "e228bfc96f080811-955067c8aef2a89e",
+    "digest": "6f0dc322a54fbdd8-f185c2e0645c8c73",
     "claim": "safe",
     "reason": "`MutableSpan.update(repeating:)` writes the value to every element the span has, and takes any value and any span, an empty one included.",
-    "writer": 9862
+    "writer": 11702
   }
 ]
