@@ -282,7 +282,7 @@ extension `Hash.Table Tests` {
 }
 
 extension `Hash.Table Tests` {
-    @Suite(.serialized)
+    @Suite
     struct `Hash Indexed Tests` {
 
         @Test
