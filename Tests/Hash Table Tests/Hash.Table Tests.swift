@@ -9,6 +9,7 @@ import Memory
 import Memory_Small
 import Ordinal
 import Ownership
+import Standard_Library_Extensions_Test_Support
 import Storage
 import Tagged
 import Testing
@@ -453,7 +454,7 @@ extension `Hash.Table Tests` {
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a subscript write equal to another member is refused`() async {
             await #expect(processExitsWith: .failure) {
                 var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))

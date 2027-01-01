@@ -146,6 +146,7 @@ let package = Package(
                 .product(name: "Index", package: "index"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Memory Small", package: "memory"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],
