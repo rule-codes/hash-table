@@ -1,6 +1,7 @@
 import Buffer
 import Buffer_Linear
 import Cardinal
+import Hash
 import Hash_Table
 import Hash_Table_Indexed
 import Hash_Table_Test_Support
@@ -29,7 +30,7 @@ private func bucket(_ number: Int) -> Hash.Table<Int>.Bucket.Position {
 }
 
 private func member(_ number: Int) -> Index<Int> {
-    Index<Int>(_unchecked: Ordinal(UInt(number)))
+    Index<Int>(UInt(number))
 }
 
 private func buckets(of table: borrowing Hash.Table<Int>) -> Int {
@@ -135,7 +136,7 @@ extension `Hash.Table Tests` {
             var i = 0
             while i < 64 {
                 table.insert(
-                    position: Index<Int>(_unchecked: Ordinal(UInt(i))),
+                    position: Index<Int>(UInt(i)),
                     hashValue: typedHash(i),
                     equals: { _ in false }
                 )
@@ -146,7 +147,7 @@ extension `Hash.Table Tests` {
             var missing = 0
             i = 0
             while i < 64 {
-                let expected = Index<Int>(_unchecked: Ordinal(UInt(i)))
+                let expected = Index<Int>(UInt(i))
                 if table.position(forHash: typedHash(i), equals: { $0 == expected }) != expected {
                     missing += 1
                 }
@@ -184,7 +185,7 @@ extension `Hash.Table Tests` {
 
             for position in (0..<5) {
                 let inserted = table.insert(
-                    position: Index<Int>(_unchecked: Ordinal(UInt(position))),
+                    position: Index<Int>(UInt(position)),
                     hashValue: h,
                     equals: { _ in false }
                 )
@@ -238,7 +239,7 @@ private func expectWrappedCluster(
 
             #expect(stored == rawHash)
             let held = table[position: bucket]
-            let expected = Index<Int>(_unchecked: Ordinal(UInt(position)))
+            let expected = Index<Int>(UInt(position))
             #expect(held == expected)
             let back = table[bucketOfRank: held]
             let backPointerRoundTrips = back == bucket
@@ -251,7 +252,7 @@ private func expectWrappedCluster(
     #expect(bucketRaw == capacity)
 
     for position in positions {
-        let expected = Index<Int>(_unchecked: Ordinal(UInt(position)))
+        let expected = Index<Int>(UInt(position))
         let found = table.position(
             forHash: Hash.Value(_unchecked: rawHash),
             equals: { $0 == expected }
@@ -447,8 +448,8 @@ extension `Hash.Table Tests` {
             column.insert(10)
             column.insert(20)
             column.insert(30)
-            column[Index<Int>(_unchecked: Ordinal(1))] = 99
-            #expect(column.position(of: 99) == Index<Int>(_unchecked: Ordinal(1)))
+            column[Index<Int>(1)] = 99
+            #expect(column.position(of: 99) == Index<Int>(1))
             #expect(column.position(of: 20) == nil)
             let violations = Hash.Coherence.violations(column)
             #expect(violations.isEmpty, "\(violations)")
@@ -460,7 +461,7 @@ extension `Hash.Table Tests` {
                 var column = OrderedColumn<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(4))))
                 column.insert(10)
                 column.insert(20)
-                column[Index<Int>(_unchecked: Ordinal(1))] = 10
+                column[Index<Int>(1)] = 10
             }
         }
 
@@ -475,8 +476,8 @@ extension `Hash.Table Tests` {
                 return
             }
             #expect(column.count == Tagged<Int, Cardinal>(_unchecked: Cardinal(3)))
-            #expect(column.position(of: 10) == Index<Int>(_unchecked: Ordinal(0)))
-            #expect(column.position(of: 30) == Index<Int>(_unchecked: Ordinal(2)))
+            #expect(column.position(of: 10) == Index<Int>(0))
+            #expect(column.position(of: 30) == Index<Int>(2))
             let violations = Hash.Coherence.violations(column)
             #expect(violations.isEmpty, "\(violations)")
         }
@@ -492,7 +493,7 @@ extension `Hash.Table Tests` {
             }
             #expect(column.capacity == capacity)
             for id in 0..<3 {
-                #expect(column.position(of: Colliding(id: id)) == Index<Colliding>(_unchecked: Ordinal(UInt(id))))
+                #expect(column.position(of: Colliding(id: id)) == Index<Colliding>(UInt(id)))
             }
             #expect(column.position(of: Colliding(id: 3)) == nil)
             #expect(Hash.Coherence.violations(column).isEmpty)
@@ -716,7 +717,7 @@ extension `Hash.Table Tests` {
         func `removing all without keeping capacity gives the buckets back, and the table takes members again`() {
             var table = Hash.Table<Int>(minimumCapacity: .init(clamping: Tagged<Int, Cardinal>(_unchecked: Cardinal(100))))
             for member in (0..<50) {
-                table.insert(_unchecked: (), position: Index<Int>(_unchecked: Ordinal(UInt(member))), hashValue: typedHash(member))
+                table.insert(_unchecked: (), position: Index<Int>(UInt(member)), hashValue: typedHash(member))
             }
 
             table.removeAll(capacity: .released)
@@ -1068,6 +1069,19 @@ extension `Hash.Table Tests` {
             let kept = made.position(forHash: one) { $0 == member(1) }
             #expect(gone == nil)
             #expect(kept == member(1))
+        }
+    }
+}
+
+extension `Hash.Table Tests` {
+    @Suite
+    struct Laws {
+        @Test
+        func `a lookup answers only what matches, in both forms`() {
+            let table = Hash.Table<Int>()
+            let hash = Hash.Value(7)
+            #expect(Hash.Table<Int>.Laws.soundness(table, forHash: hash) { _ in true })
+            #expect(Hash.Table<Int>.Laws.agreement(table, forHash: hash) { _ in true })
         }
     }
 }
