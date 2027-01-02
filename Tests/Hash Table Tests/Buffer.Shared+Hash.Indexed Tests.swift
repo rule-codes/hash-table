@@ -47,7 +47,7 @@ private typealias Column<E: Hashable & ~Copyable> =
     Hash.Indexed<Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<E>>.Linear>
 
 private func slot<E: ~Copyable & ~Escapable>(_ number: Int) -> Index<E> {
-    Index<E>(_unchecked: Ordinal(UInt(number)))
+    Index<E>(UInt(number))
 }
 
 private func column(
@@ -55,7 +55,7 @@ private func column(
     roomFor capacity: Int = 0,
     _ census: Census
 ) -> Column<Member> {
-    var column = Column<Member>(minimumCapacity: .init(clamping: Tagged<Member, Cardinal>(_unchecked: Cardinal(UInt(capacity)))))
+    var column = Column<Member>(minimumCapacity: .init(clamping: Tagged<Member, Cardinal>(UInt(capacity))))
     for id in ids {
         _ = column.insert(Member(id, census))
     }

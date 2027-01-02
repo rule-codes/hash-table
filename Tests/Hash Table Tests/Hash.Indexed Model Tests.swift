@@ -98,7 +98,7 @@ private func audit(_ column: borrowing OrderedColumn<Key>, against model: Refere
     }
 
     for (offset, member) in model.members.enumerated() {
-        let slot = Index<Key>(_unchecked: Ordinal(UInt(offset)))
+        let slot = Index<Key>(UInt(offset))
         let resident = column[slot]
         if resident.id != member.id {
             findings.append("slot \(offset): column holds id \(resident.id), model id \(member.id)")
@@ -212,7 +212,7 @@ extension OrderedStream {
         let pick = model.members[index]
         verdict.record("pos id=\(pick.id) @\(index)")
         let position = column.position(of: pick)
-        if position != Index<Key>(_unchecked: Ordinal(UInt(index))) {
+        if position != Index<Key>(UInt(index)) {
             verdict.diverged([
                 "position(of: id \(pick.id)): \(String(describing: position)), model \(index)"
             ])
@@ -224,7 +224,7 @@ extension OrderedStream {
         let old = model.members[index]
         let new = freshKey()
         verdict.record("mutate@\(index) \(old.id)→\(new.id) g\(old.group)→g\(new.group)")
-        column[Index<Key>(_unchecked: Ordinal(UInt(index)))] = new
+        column[Index<Key>(UInt(index))] = new
         model.replace(at: index, with: new)
     }
 
@@ -234,7 +234,7 @@ extension OrderedStream {
         let new = Key(id: nextID, group: old.group)
         nextID += 1
         verdict.record("mutate=@\(index) \(old.id)→\(new.id) g\(old.group)")
-        column[Index<Key>(_unchecked: Ordinal(UInt(index)))] = new
+        column[Index<Key>(UInt(index))] = new
         model.replace(at: index, with: new)
     }
 
@@ -342,7 +342,7 @@ private struct EngineStream: ~Copyable {
 
 extension EngineStream {
     func positionIndex(_ position: Int) -> Index<Key> {
-        Index<Key>(_unchecked: Ordinal(UInt(position)))
+        Index<Key>(UInt(position))
     }
 
     mutating func freshKey() -> Key {
@@ -685,7 +685,7 @@ extension TrackedStream {
         let pick = members[index]
         verdict.record("pos id=\(pick.id) @\(index)")
         let position = column.position(of: probe(pick))
-        if position != Index<TrackedMember>(_unchecked: Ordinal(UInt(index))) {
+        if position != Index<TrackedMember>(UInt(index)) {
             verdict.diverged([
                 "position(of: id \(pick.id)): \(String(describing: position)), model \(index)"
             ])
@@ -697,7 +697,7 @@ extension TrackedStream {
         let old = members[index]
         let minted = freshID()
         verdict.record("mutate@\(index) \(old.id)→\(minted.id) g\(old.group)→g\(minted.group)")
-        column[Index<TrackedMember>(_unchecked: Ordinal(UInt(index)))] = probe(minted)
+        column[Index<TrackedMember>(UInt(index))] = probe(minted)
         members[index] = minted
     }
 
@@ -728,7 +728,7 @@ extension TrackedStream {
             findings.append("count: column \(count), model \(members.count)")
         }
         for (offset, member) in members.enumerated() {
-            let slot = Index<TrackedMember>(_unchecked: Ordinal(UInt(offset)))
+            let slot = Index<TrackedMember>(UInt(offset))
             let resident = column[slot].id
             if resident != member.id {
                 findings.append(
@@ -855,7 +855,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
         #expect(counts.0 == counts.1)
         #expect(counts.0 == Tagged<Key, Cardinal>(UInt(members.count)))
         for (offset, member) in members.enumerated() {
-            let slot = Index<Key>(_unchecked: Ordinal(UInt(offset)))
+            let slot = Index<Key>(UInt(offset))
             let residentFirst = first[slot].id
             let residentSecond = second[slot].id
             #expect(residentFirst == member.id)
@@ -881,7 +881,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.Unit {
         #expect(count == Tagged<Key, Cardinal>(_unchecked: Cardinal(200)))
         for id in (0..<200) {
             let position = column.position(of: Key(id: id, collisionDivisor: 5))
-            #expect(position == Index<Key>(_unchecked: Ordinal(UInt(id))))
+            #expect(position == Index<Key>(UInt(id)))
         }
         var seen: [Int] = []
         column.forEach({ seen.append($0.id) })
@@ -945,7 +945,7 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
     func `single-element column: both mutate branches stay coherent`() {
         var column = OrderedColumn<Key>(minimumCapacity: .init(clamping: Tagged<Key, Cardinal>(_unchecked: Cardinal(2))))
         column.insert(Key(id: 10, group: 3))
-        let slot = Index<Key>(_unchecked: Ordinal(UInt(0)))
+        let slot = Index<Key>(0)
 
         column[slot] = Key(id: 11, group: 3)
         let oldGone = column.contains(Key(id: 10, group: 3))
@@ -970,13 +970,13 @@ extension `Hash.Indexed Model Tests`.`Hash.Indexed Model`.`Edge Case` {
         for id in 0..<3 { _ = column.insert(Key(id: id, group: 3)) }
         let probe = Key(id: 1, group: 3)
         let found = column.position(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
-        #expect(found == Index<Key>(_unchecked: Ordinal(UInt(1))))
+        #expect(found == Index<Key>(1))
         let removed = column.remove(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
         #expect(removed == probe)
         let again = column.remove(matching: typedHash(probe), context: probe.id) { $0.id == $1 }
         #expect(again == nil)
         let last = column.position(of: Key(id: 2, group: 3))
-        #expect(last == Index<Key>(_unchecked: Ordinal(UInt(1))))
+        #expect(last == Index<Key>(1))
         let violations = Hash.Coherence.violations(column)
         #expect(violations.isEmpty, "\(violations)")
     }

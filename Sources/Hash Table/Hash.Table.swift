@@ -119,8 +119,8 @@ extension Hash.Table where Element: ~Copyable {
 
     @inlinable
     package subscript(word offset: Int) -> Int {
-        get { _planes[Index<Int>(_unchecked: Ordinal(UInt(bitPattern: offset)))] }
-        set { _planes[Index<Int>(_unchecked: Ordinal(UInt(bitPattern: offset)))] = newValue }
+        get { _planes[Index<Int>(UInt(bitPattern: offset))] }
+        set { _planes[Index<Int>(UInt(bitPattern: offset))] = newValue }
     }
 
     @inlinable
@@ -133,7 +133,7 @@ extension Hash.Table where Element: ~Copyable {
     package subscript(position bucket: Bucket.Position) -> Index<Element> {
         get {
             let raw = self[word: Int(bitPattern: capacity) &+ Int(bitPattern: bucket)]
-            return Index<Element>(_unchecked: Ordinal(UInt(bitPattern: raw &- _bias)))
+            return Index<Element>(UInt(bitPattern: raw &- _bias))
         }
         set {
             self[word: Int(bitPattern: capacity) &+ Int(bitPattern: bucket)] = Int(bitPattern: newValue) &+ _bias

@@ -24,7 +24,7 @@ extension Hash.Coherence {
 
         var slotRaw: UInt = 0
         while slotRaw < end {
-            let slot = Index<E>(_unchecked: Ordinal(slotRaw))
+            let slot = Index<E>(slotRaw)
             let foundPosition = column.position(of: column[slot])
             if foundPosition?.underlying.rawValue != slotRaw {
                 let resolved = foundPosition.map { "dense slot \($0)" } ?? "nothing"

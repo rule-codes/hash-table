@@ -112,7 +112,7 @@ extension __HashIndexed where Dense: ~Copyable {
 
     @inlinable
     package static func rank(_ raw: Int) -> Index<Dense.Element> {
-        Index<Dense.Element>(_unchecked: Ordinal(UInt(bitPattern: raw)))
+        Index<Dense.Element>(UInt(bitPattern: raw))
     }
 
     @inlinable

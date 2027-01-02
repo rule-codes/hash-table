@@ -68,7 +68,7 @@ private struct Generator: RandomNumberGenerator {
 }
 
 private func slot<E: ~Copyable & ~Escapable>(_ number: Int) -> Index<E> {
-    Index<E>(_unchecked: Ordinal(UInt(number)))
+    Index<E>(UInt(number))
 }
 
 private func notes(_ column: borrowing Column<Key>) -> [[Int]] {
